@@ -516,7 +516,11 @@ class GameEngine(
                 slowTimer = 0f
             }
         }
-        score += if (type.isMalus) 150 else 100
+        score += when {
+            !type.isMalus -> 100
+            type == PowerUpType.SPEED_SURGE -> 150
+            else -> 0
+        }
         if (score > bestScore) bestScore = score
     }
 

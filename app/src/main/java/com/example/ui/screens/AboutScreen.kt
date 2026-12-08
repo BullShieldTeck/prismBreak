@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -144,13 +143,6 @@ fun AboutScreen(
                                         ),
                                         color = theme.accentPrimary
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                        contentDescription = "Ouvrir ekho.re",
-                                        tint = theme.accentPrimary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))
@@ -159,7 +151,7 @@ fun AboutScreen(
                                 contentDescription = "Logo ekho.re",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
-                                    .size(64.dp)
+                                    .size(84.dp)
                                     .clickable { openCreatorWebsite() }
                                     .testTag("about_creator_logo")
                             )
@@ -256,7 +248,7 @@ fun AboutScreen(
                                 PowerUpBadge(type = p, size = 36.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (p.isMalus) "${p.label} (Risque)" else p.label,
+                                        text = if (p.isMalus) "${p.label} (Malus)" else p.label,
                                         style = MaterialTheme.typography.titleMedium,
                                         color = if (p.isMalus) theme.malusTextColor else theme.textPrimary
                                     )

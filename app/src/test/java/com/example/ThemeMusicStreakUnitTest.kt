@@ -248,6 +248,8 @@ class ThemeMusicStreakUnitTest {
                 )
             }
         }
+        assertTrue(PowerUpType.SHRINK_PADDLE.isMalus)
+        assertTrue(PowerUpType.SPEED_SURGE.isMalus)
     }
 
     @Test

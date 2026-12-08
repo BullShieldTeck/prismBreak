@@ -162,6 +162,8 @@ class MainActivity : ComponentActivity() {
                                 onRestart = vm::restartCurrentGame,
                                 onNextLevel = vm::playNextLevel,
                                 onQuitToMenu = vm::quitGameToMenu,
+                                onPlayEndless = vm::startEndlessMode,
+                                onReturnHome = vm::quitGameToHome,
                                 onToggleSound = vm::toggleSound,
                                 onToggleHaptics = vm::toggleHaptics,
                                 onSetControlMode = vm::setControlMode,

@@ -40,7 +40,7 @@ fun DrawScope.drawPowerUpCapsule(
 ) {
     // Outer soft halo
     drawCircle(
-        color = type.badgeColor.copy(alpha = 0.28f),
+        color = type.badgeColor.copy(alpha = if (type.isMalus) 0.42f else 0.28f),
         radius = radius * 1.24f,
         center = center
     )
@@ -49,8 +49,8 @@ fun DrawScope.drawPowerUpCapsule(
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
-                type.badgeColor.copy(alpha = 0.35f),
-                if (type.isMalus) Color(0xFF28090D) else Color(0xFF0A1020)
+                type.badgeColor.copy(alpha = if (type.isMalus) 0.72f else 0.35f),
+                if (type.isMalus) Color(0xFF4C0519) else Color(0xFF0A1020)
             ),
             center = center,
             radius = radius
@@ -63,7 +63,7 @@ fun DrawScope.drawPowerUpCapsule(
         color = type.badgeColor,
         radius = radius,
         center = center,
-        style = Stroke(width = (radius * 0.14f).coerceAtLeast(2f))
+        style = Stroke(width = (radius * if (type.isMalus) 0.18f else 0.14f).coerceAtLeast(2f))
     )
 
     val iconColor = Color.White
