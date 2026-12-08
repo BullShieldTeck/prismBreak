@@ -1,0 +1,250 @@
+package com.example
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.notifications.StreakReminderManager
+import com.example.ui.AppScreen
+import com.example.ui.MainViewModel
+import com.example.ui.components.UnlockCelebrationDialog
+import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.GameScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LevelSelectScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.StatsBadgesScreen
+import com.example.ui.screens.ThemeEditorScreen
+import com.example.ui.screens.ThemesScreen
+import com.example.ui.theme.PrismBreakTheme
+
+class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        enterImmersiveFullscreen()
+
+        setContent {
+            val screen by vm.screen.collectAsStateWithLifecycle()
+            val progress by vm.progress.collectAsStateWithLifecycle()
+            val customThemes by vm.customThemes.collectAsStateWithLifecycle()
+            val activeTheme by vm.activeTheme.collectAsStateWithLifecycle()
+            val activeBgBitmap by vm.activeBgBitmap.collectAsStateWithLifecycle()
+            val statusBanner by vm.statusBanner.collectAsStateWithLifecycle()
+            val showReminderOnboarding by vm.showReminderOnboardingDialog.collectAsStateWithLifecycle()
+            val showStreakDialog by vm.showStreakDialog.collectAsStateWithLifecycle()
+            val unlockCelebration by vm.unlockCelebration.collectAsStateWithLifecycle()
+            val snapshot by vm.renderSnapshot.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+
+            var pendingStreakAfterPerm by remember { mutableStateOf(false) }
+            val notifPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { _ ->
+                if (pendingStreakAfterPerm) {
+                    pendingStreakAfterPerm = false
+                    vm.showStreakDialogAfterOnboarding()
+                }
+            }
+
+            LaunchedEffect(activeTheme.isLight) {
+                val controller = WindowInsetsControllerCompat(window, window.decorView)
+                controller.isAppearanceLightStatusBars = activeTheme.isLight
+                controller.isAppearanceLightNavigationBars = activeTheme.isLight
+            }
+
+            PrismBreakTheme(activeGameTheme = activeTheme) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "screen_nav"
+                    ) { current ->
+                        when (current) {
+                            AppScreen.Splash -> SplashScreen(
+                                theme = activeTheme,
+                                onFinished = vm::finishSplash
+                            )
+
+                            AppScreen.Home -> HomeScreen(
+                                theme = activeTheme,
+                                progress = progress,
+                                showReminderOnboardingDialog = showReminderOnboarding,
+                                showStreakDialog = showStreakDialog,
+                                onAcceptReminderOnboarding = {
+                                    vm.onReminderOnboardingAccepted()
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !StreakReminderManager.hasNotificationPermission(context)
+                                    ) {
+                                        pendingStreakAfterPerm = true
+                                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        vm.showStreakDialogAfterOnboarding()
+                                    }
+                                },
+                                onDeclineReminderOnboarding = {
+                                    vm.onReminderOnboardingDeclined()
+                                },
+                                onDismissStreakDialog = vm::dismissStreakDialog,
+                                onPlayCampaign = { vm.navigateTo(AppScreen.LevelSelect) },
+                                onPlayEndless = vm::startEndlessMode,
+                                onOpenThemes = { vm.navigateTo(AppScreen.Themes) },
+                                onOpenStats = { vm.navigateTo(AppScreen.StatsBadges) },
+                                onOpenSettings = { vm.navigateTo(AppScreen.Settings) },
+                                onOpenAbout = { vm.navigateTo(AppScreen.About) },
+                                onToggleSound = vm::toggleSound,
+                                onExitApp = { finishAndRemoveTask() }
+                            )
+
+                            AppScreen.LevelSelect -> LevelSelectScreen(
+                                theme = activeTheme,
+                                progress = progress,
+                                onSelectLevel = vm::startCampaignLevel,
+                                onBack = vm::navigateBack
+                            )
+
+                            AppScreen.Game -> GameScreen(
+                                snapshot = snapshot,
+                                theme = activeTheme,
+                                progress = progress,
+                                backgroundBitmap = activeBgBitmap,
+                                isTiltAvailable = vm.isTiltAvailable,
+                                onStepSimulation = vm::stepSimulation,
+                                onMovePaddleBy = vm::movePaddleBy,
+                                onArenaTap = vm::onArenaTap,
+                                onPause = vm::pauseGame,
+                                onResume = vm::resumeGame,
+                                onRestart = vm::restartCurrentGame,
+                                onNextLevel = vm::playNextLevel,
+                                onQuitToMenu = vm::quitGameToMenu,
+                                onToggleSound = vm::toggleSound,
+                                onToggleHaptics = vm::toggleHaptics,
+                                onSetControlMode = vm::setControlMode,
+                                onSetPaddleSensitivity = vm::setPaddleSensitivity,
+                                onSetTiltSensitivity = vm::setTiltSensitivity
+                            )
+
+                            AppScreen.Themes -> ThemesScreen(
+                                activeTheme = activeTheme,
+                                progress = progress,
+                                customThemes = customThemes,
+                                statusBanner = statusBanner,
+                                onDismissBanner = vm::clearStatusBanner,
+                                onSelectTheme = vm::selectTheme,
+                                onCreateTheme = { vm.navigateTo(AppScreen.ThemeEditor(null)) },
+                                onEditTheme = { id -> vm.navigateTo(AppScreen.ThemeEditor(id)) },
+                                onDeleteTheme = vm::deleteCustomTheme,
+                                onExportTheme = vm::exportCustomTheme,
+                                onImportTheme = vm::importCustomTheme,
+                                onBack = vm::navigateBack
+                            )
+
+                            is AppScreen.ThemeEditor -> ThemeEditorScreen(
+                                activeTheme = activeTheme,
+                                initialSpec = vm.getCustomTheme(current.editingId),
+                                onImportImage = vm::importPickedImage,
+                                onPersistFolder = vm::persistFolderUri,
+                                onCountFolderImages = vm::countFolderImages,
+                                onPreviewSound = vm::previewSoundTimbre,
+                                onSaveTheme = vm::saveAndActivateCustomTheme,
+                                onDeleteTheme = vm::deleteCustomTheme,
+                                onBack = vm::navigateBack
+                            )
+
+                            AppScreen.StatsBadges -> StatsBadgesScreen(
+                                theme = activeTheme,
+                                progress = progress,
+                                onBack = vm::navigateBack
+                            )
+
+                            AppScreen.Settings -> SettingsScreen(
+                                theme = activeTheme,
+                                progress = progress,
+                                isTiltAvailable = vm.isTiltAvailable,
+                                onToggleSound = vm::toggleSound,
+                                onToggleHaptics = vm::toggleHaptics,
+                                onToggleScreenShake = vm::toggleScreenShake,
+                                onSetSensitivity = vm::setPaddleSensitivity,
+                                onSetControlMode = vm::setControlMode,
+                                onSetTiltSensitivity = vm::setTiltSensitivity,
+                                onSetSoundPackOverride = vm::setSoundPackOverride,
+                                onPreviewSound = vm::previewSoundTimbre,
+                                onSetUnlockAllThemes = vm::setUnlockAllThemes,
+                                onSetStreakReminderEnabled = vm::setStreakReminderEnabled,
+                                onSetStreakReminderTime = vm::setStreakReminderTime,
+                                onTestStreakReminder = vm::sendTestStreakReminder,
+                                onResetProgress = vm::resetProgress,
+                                onBack = vm::navigateBack
+                            )
+
+                            AppScreen.About -> AboutScreen(
+                                theme = activeTheme,
+                                onBack = vm::navigateBack
+                            )
+                        }
+                    }
+
+                    val activeCelebration = unlockCelebration
+                    if (activeCelebration != null) {
+                        UnlockCelebrationDialog(
+                            celebration = activeCelebration,
+                            activeTheme = activeTheme,
+                            onActivateTheme = vm::activateUnlockedTheme,
+                            onDismiss = vm::dismissUnlockCelebration
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        vm.onAppBackgrounded()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        vm.flushPendingStats()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            enterImmersiveFullscreen()
+        }
+    }
+
+    private fun enterImmersiveFullscreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+}

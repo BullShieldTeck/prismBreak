@@ -1,0 +1,6 @@
+{
+  "name": "PrismBreak",
+  "description": "Jeu de casse-briques arcade néo-rétro 100% hors-ligne créé par ekho.re. 30 niveaux, boss, mode infini et 7 thèmes visuels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

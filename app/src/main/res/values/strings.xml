@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">PrismBreak</string>
+    <string name="creator_signature">Créé par ekho.re</string>
+    <string name="creator_footer">Créé par ekho.re</string>
+    <string name="action_play_campaign">Campagne (120 Niveaux)</string>
+    <string name="action_play_endless">Mode Arcade Infini</string>
+    <string name="action_themes">Thèmes Visuels</string>
+    <string name="action_settings">Réglages</string>
+    <string name="action_about">À propos &amp; Crédits</string>
+    <string name="action_back">Retour</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Reprendre</string>
+    <string name="action_restart">Recommencer</string>
+    <string name="action_quit_menu">Menu Principal</string>
+    <string name="action_next_level">Niveau Suivant</string>
+    <string name="label_score">SCORE</string>
+    <string name="label_best">RECORD</string>
+    <string name="label_lives">VIES</string>
+    <string name="label_combo">COMBO</string>
+    <string name="label_level">NIV.</string>
+    <string name="label_wave">VAGUE</string>
+    <string name="hint_tap_launch">Touchez ou glissez pour lancer la balle</string>
+    <string name="hint_magnet_release">Touchez pour libérer la balle aimantée</string>
+    <string name="title_paused">JEU EN PAUSE</string>
+    <string name="title_victory">NIVEAU TERMINÉ !</string>
+    <string name="title_gameover">FIN DE PARTIE</string>
+    <string name="title_campaign_complete">CAMPAGNE MAÎTRISÉE !</string>
+</resources>
