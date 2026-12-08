@@ -31,11 +31,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -43,8 +44,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,7 +97,6 @@ fun HomeScreen(
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
-    onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit = {},
     musicState: MusicPlaybackState = MusicPlaybackState(),
     onPreviousMusic: () -> Unit = {},
@@ -120,34 +118,12 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .displayCutoutPadding()
                 .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp)
                 .widthIn(max = 560.dp)
                 .align(Alignment.Center)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar with quick sound toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onToggleSound,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_sound_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (progress.soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                        contentDescription = "Son",
-                        tint = if (progress.soundEnabled) theme.accentPrimary else theme.textSecondary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             // Hero Title Block
             Text(
                 text = "PRISMBREAK",
@@ -180,9 +156,9 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        imageVector = Icons.Rounded.MusicNote,
                         contentDescription = null,
-                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary,
+                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary.copy(alpha = 0.55f),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -226,7 +202,7 @@ fun HomeScreen(
                             .testTag("home_music_toggle")
                     ) {
                         Icon(
-                            imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                            imageVector = if (progress.musicEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                             contentDescription = "Activer ou couper la musique",
                             tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
                         )
@@ -246,7 +222,7 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Stats Glass Card (tappable to view Stats & Badges)
             Surface(
@@ -285,7 +261,8 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.weight(1f, fill = true))
 
             // Primary Campaign CTA
             Button(
@@ -344,7 +321,8 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.weight(1.1f, fill = true))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Secondary Menu Tiles (2x2 clean grid)
             Row(
@@ -375,7 +353,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -405,8 +383,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f, fill = true))
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Dedicated Quit Game Button (always triggers confirmation)
             OutlinedButton(
@@ -435,7 +412,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Clickable Creator Signature Footer with transparent logo
             Row(

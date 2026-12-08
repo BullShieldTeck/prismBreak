@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.audio.AudioTrackItem
+import com.example.audio.MusicEngine
 import com.example.audio.MusicPackManager
 import com.example.audio.MusicPackUiState
 import com.example.audio.MusicSource
@@ -10,6 +11,7 @@ import com.example.audio.ShufflePlaylistController
 import com.example.audio.SoundEngine
 import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
+import com.example.data.PlayerProgress
 import com.example.engine.GameEngine
 import com.example.engine.LevelCatalog
 import com.example.ui.theme.GameThemes
@@ -209,6 +211,21 @@ class ThemeMusicStreakUnitTest {
 
         soundEngine.masterVolume = 0.42f
         assertEquals(0.42f, soundEngine.masterVolume, 0.001f)
+    }
+
+    @Test
+    fun `default audio volumes are 40 percent music and 85 percent sfx`() {
+        val defaults = PlayerProgress()
+        assertEquals(0.4f, defaults.musicVolume, 0.001f)
+        assertEquals(0.85f, defaults.soundVolume, 0.001f)
+
+        val soundEngine = SoundEngine()
+        assertEquals(0.85f, soundEngine.masterVolume, 0.001f)
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val musicEngine = MusicEngine(context)
+        assertEquals(15, musicEngine.bundledTrackCount)
+        musicEngine.release()
     }
 
     @Test

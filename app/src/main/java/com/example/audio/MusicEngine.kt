@@ -172,7 +172,7 @@ class MusicEngine(private val context: Context) {
     private var isForeground: Boolean = true
     private var isEnabled: Boolean = false
     private var isInActiveGame: Boolean = false
-    private var userVolume: Float = 0.7f
+    private var userVolume: Float = 0.4f
     private var playbackGeneration: Long = 0L
     private var consecutiveErrors: Int = 0
     private var isReleased: Boolean = false

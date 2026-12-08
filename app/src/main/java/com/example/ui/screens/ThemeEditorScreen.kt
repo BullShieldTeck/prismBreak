@@ -32,11 +32,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -544,7 +544,7 @@ fun ThemeEditorScreen(
                                 color = activeTheme.accentPrimary
                             )
                             TextButton(onClick = { onPreviewSound(soundTimbre) }) {
-                                Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = activeTheme.accentPrimary, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = activeTheme.accentPrimary, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Tester", color = activeTheme.accentPrimary)
                             }

@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -80,6 +82,7 @@ import com.example.data.PlayerProgress
 import com.example.notifications.StreakReminderManager
 import com.example.ui.components.AnimatedThemeBackground
 import com.example.ui.components.ErgonomicBottomBackBar
+import com.example.ui.components.SfxIcon
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.GameTheme
 import com.example.ui.theme.SoundTimbre
@@ -288,7 +291,15 @@ fun SettingsScreen(
                         accent = theme.accentSecondary,
                         theme = theme,
                         onCheckedChange = { onToggleMusic() },
-                        testTag = "setting_music"
+                        testTag = "setting_music",
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (progress.musicEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                contentDescription = null,
+                                tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
@@ -408,7 +419,15 @@ fun SettingsScreen(
                         accent = theme.accentPrimary,
                         theme = theme,
                         onCheckedChange = { onToggleSound() },
-                        testTag = "setting_sound"
+                        testTag = "setting_sound",
+                        leadingIcon = {
+                            SfxIcon(
+                                enabled = progress.soundEnabled,
+                                tint = if (progress.soundEnabled) theme.accentPrimary else theme.textSecondary,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
@@ -1061,13 +1080,18 @@ private fun SettingToggleRow(
     accent: Color,
     theme: GameTheme,
     onCheckedChange: (Boolean) -> Unit,
-    testTag: String
+    testTag: String,
+    leadingIcon: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+            Spacer(modifier = Modifier.width(12.dp))
+        }
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium, color = theme.textPrimary)
             Text(

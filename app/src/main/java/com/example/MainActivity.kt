@@ -134,7 +134,6 @@ class MainActivity : ComponentActivity() {
                                 onOpenStats = { vm.navigateTo(AppScreen.StatsBadges) },
                                 onOpenSettings = { vm.navigateTo(AppScreen.Settings) },
                                 onOpenAbout = { vm.navigateTo(AppScreen.About) },
-                                onToggleSound = vm::toggleSound,
                                 onToggleMusic = vm::toggleMusic,
                                 musicState = musicState,
                                 onPreviousMusic = vm::previousMusicTrack,

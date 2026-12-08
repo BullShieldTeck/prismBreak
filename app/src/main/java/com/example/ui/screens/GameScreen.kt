@@ -34,9 +34,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -47,8 +47,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -92,6 +90,7 @@ import com.example.engine.GameStatus
 import com.example.engine.PowerUpType
 import com.example.ui.components.GameArenaCanvas
 import com.example.ui.components.PowerUpBadge
+import com.example.ui.components.SfxIcon
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.GameTheme
 import com.example.ui.theme.ThemeBgStyle
@@ -522,7 +521,7 @@ fun GameScreen(
                                         .testTag("pause_music_toggle")
                                 ) {
                                     Icon(
-                                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                                        imageVector = if (progress.musicEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                                         contentDescription = "Activer ou couper la musique",
                                         tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
                                     )
@@ -565,14 +564,33 @@ fun GameScreen(
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Volume bruitages", style = MaterialTheme.typography.bodyMedium, color = theme.textPrimary)
-                                Text(
-                                    "${(progress.soundVolume * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = theme.accentPrimary
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        "${(progress.soundVolume * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = theme.accentPrimary
+                                    )
+                                    IconButton(
+                                        onClick = onToggleSound,
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .testTag("pause_sound_toggle")
+                                    ) {
+                                        SfxIcon(
+                                            enabled = progress.soundEnabled,
+                                            tint = if (progress.soundEnabled) theme.accentPrimary else theme.textSecondary,
+                                            contentDescription = "Activer ou couper les bruitages",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                             }
                             Slider(
                                 value = progress.soundVolume,
@@ -939,7 +957,7 @@ private fun GameHudBar(
                         .testTag("hud_music_toggle")
                 ) {
                     Icon(
-                        imageVector = if (musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        imageVector = if (musicEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = "Musique",
                         tint = if (musicEnabled) theme.accentSecondary else theme.textSecondary.copy(alpha = 0.55f),
                         modifier = Modifier.size(19.dp)
@@ -951,10 +969,10 @@ private fun GameHudBar(
                         .size(34.dp)
                         .testTag("hud_sound_toggle")
                 ) {
-                    Icon(
-                        imageVector = if (soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                        contentDescription = "Son",
+                    SfxIcon(
+                        enabled = soundEnabled,
                         tint = if (soundEnabled) theme.accentPrimary else theme.textSecondary.copy(alpha = 0.55f),
+                        contentDescription = "Bruitages",
                         modifier = Modifier.size(19.dp)
                     )
                 }
