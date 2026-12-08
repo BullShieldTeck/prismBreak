@@ -124,4 +124,54 @@ class UpdateCheckerUnitTest {
         val state = runBlocking { UpdateChecker.checkForUpdate(context, "1.0.0") }
         assertEquals(UpdateCheckUiState.NoInternet, state)
     }
+
+    @Test
+    fun `extractBriefHighlights cleans markdown and stops before installation or tables`() {
+        val md = """
+            # PrismBreak v1.2.0
+
+            ## Nouveautés & Améliorations
+            - **Logo créateur** : affiché sur [ekho.re](https://ekho.re) en `webp`
+            - **Popup améliorée** : affiche les changements
+            * Correction mineure de mise en page
+
+            ## Installation sur Android
+            - Téléchargez l'APK
+        """.trimIndent()
+
+        val highlights = UpdateChecker.extractBriefHighlights(md, maxItems = 5)
+        assertEquals(
+            listOf(
+                "Logo créateur : affiché sur ekho.re en webp",
+                "Popup améliorée : affiche les changements",
+                "Correction mineure de mise en page"
+            ),
+            highlights
+        )
+
+        val plainOnly = UpdateChecker.extractBriefHighlights(
+            "Première ligne **propre**\nDeuxième ligne `v1.2.0`",
+            maxItems = 5
+        )
+        assertEquals(listOf("Première ligne propre", "Deuxième ligne v1.2.0"), plainOnly)
+    }
+
+    @Test
+    fun `parseReleaseJson populates highlights on UpdateAvailable`() {
+        val json = """
+            {
+              "tag_name": "v1.2.0",
+              "name": "PrismBreak v1.2.0",
+              "body": "## Nouveautés\n- **Logo transparent** intégré\n- Popup de mise à jour refondue",
+              "html_url": "https://github.com/BullShieldTeck/prismBreak/releases/tag/v1.2.0",
+              "assets": []
+            }
+        """.trimIndent()
+
+        val available = UpdateChecker.parseReleaseJson(json, "1.1.0") as UpdateCheckUiState.UpdateAvailable
+        assertEquals(
+            listOf("Logo transparent intégré", "Popup de mise à jour refondue"),
+            available.highlights
+        )
+    }
 }

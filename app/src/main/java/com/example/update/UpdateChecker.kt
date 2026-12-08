@@ -25,7 +25,8 @@ sealed interface UpdateCheckUiState {
         val releaseTitle: String,
         val releaseNotes: String,
         val downloadUrl: String,
-        val releasePageUrl: String
+        val releasePageUrl: String,
+        val highlights: List<String> = emptyList()
     ) : UpdateCheckUiState
     data class Error(val message: String) : UpdateCheckUiState
 }
@@ -69,6 +70,68 @@ object UpdateChecker {
 
     fun isNewerVersion(currentVersion: String, latestTag: String): Boolean =
         compareVersions(currentVersion, latestTag) < 0
+
+    fun extractBriefHighlights(markdownBody: String, maxItems: Int = 5): List<String> {
+        if (markdownBody.isBlank() || maxItems <= 0) return emptyList()
+
+        val bulletItems = mutableListOf<String>()
+        val fallbackLines = mutableListOf<String>()
+
+        for (rawLine in markdownBody.lines()) {
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty()) continue
+
+            if (trimmed.startsWith("#")) {
+                val headingLower = trimmed.trimStart('#').trim().lowercase()
+                if (headingLower.contains("installation") ||
+                    headingLower.contains("informations techniques") ||
+                    headingLower.contains("empreintes")
+                ) {
+                    break
+                }
+                continue
+            }
+
+            if (trimmed.startsWith("|") || trimmed.startsWith("---")) {
+                if (bulletItems.isNotEmpty() && trimmed.startsWith("|")) break
+                continue
+            }
+
+            val isBullet = trimmed.startsWith("- ") ||
+                trimmed.startsWith("* ") ||
+                trimmed.startsWith("• ")
+            if (isBullet) {
+                val cleaned = cleanMarkdownInline(trimmed.drop(2))
+                if (cleaned.isNotBlank()) {
+                    bulletItems.add(cleaned)
+                    if (bulletItems.size >= maxItems) break
+                }
+            } else if (bulletItems.isEmpty() && fallbackLines.size < 3) {
+                val cleaned = cleanMarkdownInline(trimmed)
+                if (cleaned.isNotBlank()) {
+                    fallbackLines.add(cleaned)
+                }
+            }
+        }
+
+        return if (bulletItems.isNotEmpty()) bulletItems else fallbackLines
+    }
+
+    private fun cleanMarkdownInline(text: String): String {
+        val withoutLinks = text.replace(Regex("""\[([^\]]+)]\([^)]+\)"""), "$1")
+        val withoutFormatting = withoutLinks
+            .replace("**", "")
+            .replace("__", "")
+            .replace("`", "")
+            .replace("*", "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        return if (withoutFormatting.length > 140) {
+            withoutFormatting.take(139).trimEnd() + "…"
+        } else {
+            withoutFormatting
+        }
+    }
 
     fun hasInternetConnection(context: Context): Boolean {
         return runCatching {
@@ -129,7 +192,8 @@ object UpdateChecker {
                 releaseTitle = releaseTitle,
                 releaseNotes = releaseNotes,
                 downloadUrl = apkDownloadUrl ?: releasePageUrl,
-                releasePageUrl = releasePageUrl
+                releasePageUrl = releasePageUrl,
+                highlights = extractBriefHighlights(releaseNotes)
             )
         }.getOrElse {
             UpdateCheckUiState.Error("Impossible de lire les informations de version GitHub.")
