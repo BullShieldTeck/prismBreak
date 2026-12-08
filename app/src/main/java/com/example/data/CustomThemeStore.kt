@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.example.ui.theme.GameTheme
-import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.PaddleStyle
 import com.example.ui.theme.SoundTimbre
 import com.example.ui.theme.ThemeBgStyle
@@ -50,8 +49,7 @@ data class CustomThemeSpec(
         0xFFFF2E93,
         0xFF06D6A0
     ),
-    val soundTimbre: SoundTimbre = SoundTimbre.CYBER_PURE,
-    val musicTrack: MusicTrack = MusicTrack.CYBER_PULSE
+    val soundTimbre: SoundTimbre = SoundTimbre.CYBER_PURE
 ) {
     fun toGameTheme(): GameTheme {
         val bg = Color(bgColorArgb)
@@ -106,7 +104,6 @@ data class CustomThemeSpec(
             bgStyle = if (isLightTheme) ThemeBgStyle.PURE_LIGHT else ThemeBgStyle.CYBER_GRID,
             soundTimbre = soundTimbre,
             paddleStyle = PaddleStyle.NEON_BEAM,
-            musicTrack = musicTrack,
             isLight = isLightTheme,
             textPrimary = if (isLightTheme) Color(0xFF0F172A) else Color.White,
             textSecondary = if (isLightTheme) Color(0xFF475569) else Color(0xB8FFFFFF),
@@ -282,9 +279,6 @@ class CustomThemeStore(private val context: Context) {
             val timbre = runCatching {
                 SoundTimbre.valueOf(obj.optString("soundTimbre", SoundTimbre.CYBER_PURE.name))
             }.getOrDefault(SoundTimbre.CYBER_PURE)
-            val track = runCatching {
-                MusicTrack.valueOf(obj.optString("musicTrack", MusicTrack.CYBER_PULSE.name))
-            }.getOrDefault(MusicTrack.CYBER_PULSE)
 
             val imported = CustomThemeSpec(
                 id = newId,
@@ -299,8 +293,7 @@ class CustomThemeStore(private val context: Context) {
                 brickPaletteArgbs = bricks.ifEmpty {
                     listOf(0xFF00F0FF, 0xFF3A86FF, 0xFF7B61FF, 0xFFFF2E93, 0xFF06D6A0)
                 },
-                soundTimbre = timbre,
-                musicTrack = track
+                soundTimbre = timbre
             )
             saveTheme(imported)
             imported
@@ -417,7 +410,6 @@ class CustomThemeStore(private val context: Context) {
             put("accentSecondaryArgb", spec.accentSecondaryArgb)
             put("brickPaletteArgbs", JSONArray(spec.brickPaletteArgbs))
             put("soundTimbre", spec.soundTimbre.name)
-            put("musicTrack", spec.musicTrack.name)
 
             if (includeImagesBase64) {
                 spec.singleImagePath?.let { path ->
@@ -506,10 +498,7 @@ class CustomThemeStore(private val context: Context) {
             },
             soundTimbre = runCatching {
                 SoundTimbre.valueOf(obj.optString("soundTimbre", SoundTimbre.CYBER_PURE.name))
-            }.getOrDefault(SoundTimbre.CYBER_PURE),
-            musicTrack = runCatching {
-                MusicTrack.valueOf(obj.optString("musicTrack", MusicTrack.CYBER_PULSE.name))
-            }.getOrDefault(MusicTrack.CYBER_PULSE)
+            }.getOrDefault(SoundTimbre.CYBER_PURE)
         )
     }
 

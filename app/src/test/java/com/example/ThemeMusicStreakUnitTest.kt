@@ -2,21 +2,29 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.example.audio.MusicEngine
-import com.example.audio.MusicMode
-import com.example.data.CustomThemeSpec
+import com.example.audio.AudioTrackItem
+import com.example.audio.MusicPackManager
+import com.example.audio.MusicPackUiState
+import com.example.audio.MusicSource
+import com.example.audio.ShufflePlaylistController
+import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
 import com.example.ui.theme.GameThemes
-import com.example.ui.theme.MusicTrack
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -46,22 +54,133 @@ class ThemeMusicStreakUnitTest {
     }
 
     @Test
-    fun `every music track renders audible PCM samples in both home and game modes`() {
-        for (track in MusicTrack.entries) {
-            for (mode in MusicMode.entries) {
-                val samples = MusicEngine.renderPreviewSamples(track, mode, 4096)
-                assertEquals(4096, samples.size)
-                val peak = samples.maxOf { abs(it.toInt()) }
-                assertTrue("Expected audible waveform for $track / $mode", peak > 200)
-            }
-        }
+    fun `formatTrackTitle normalizes file names and uppercase tokens`() {
+        assertEquals("2 AM Debug Loop", formatTrackTitle("2-am-debug-loop.ogg"))
+        assertEquals("Candlelit At 70 BPM", formatTrackTitle("candlelit-at-70-bpm.ogg"))
+        assertEquals("VHS Heartbeat", formatTrackTitle("vhs-heartbeat.ogg"))
+        assertEquals("Pixel Quest Save Point", formatTrackTitle("pixel-quest-save-point.ogg"))
     }
 
     @Test
-    fun `custom theme spec preserves selected music track`() {
-        val spec = CustomThemeSpec(name = "Mon Thème Zen", musicTrack = MusicTrack.SAKURA_ZEN)
-        val gameTheme = spec.toGameTheme()
-        assertEquals(MusicTrack.SAKURA_ZEN, gameTheme.musicTrack)
+    fun `bundled assets directory contains exactly 15 ogg tracks`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oggs = context.assets.list("music")?.filter { it.endsWith(".ogg") }.orEmpty()
+        assertEquals(15, oggs.size)
+    }
+
+    @Test
+    fun `shuffle playlist plays 15 bundled tracks without repeats, supports prev next, and preserves or falls back on pack updates`() {
+        val bundled = (1..15).map { idx ->
+            AudioTrackItem(
+                id = "bundled:$idx",
+                fileName = "bundled-$idx.ogg",
+                title = "Bundled $idx",
+                source = MusicSource.BUNDLED
+            )
+        }
+        val pack = (1..151).map { idx ->
+            AudioTrackItem(
+                id = "pack:$idx",
+                fileName = "pack-$idx.ogg",
+                title = "Pack $idx",
+                source = MusicSource.PACK
+            )
+        }
+
+        val controller = ShufflePlaylistController(Random(42))
+        val first = controller.updateCatalog(bundled)
+        assertNotNull(first)
+
+        val firstCycleIds = mutableListOf(first!!.id)
+        repeat(14) {
+            firstCycleIds.add(controller.next()!!.id)
+        }
+        assertEquals(15, firstCycleIds.toSet().size)
+
+        val curAtEnd = controller.currentTrack()!!
+        val back1 = controller.previous()!!
+        val back2 = controller.previous()!!
+        assertEquals(firstCycleIds[13], back1.id)
+        assertEquals(firstCycleIds[12], back2.id)
+        assertEquals(back1.id, controller.next()!!.id)
+        assertEquals(curAtEnd.id, controller.next()!!.id)
+
+        // Adding 151 pack tracks preserves current bundled track
+        val activeBeforePack = controller.currentTrack()!!
+        val afterAdd = controller.updateCatalog(bundled + pack)
+        assertEquals(activeBeforePack.id, afterAdd?.id)
+        assertEquals(166, controller.totalTrackCount())
+
+        // Advance until we land on a pack track
+        var onPack: AudioTrackItem? = null
+        for (attempt in 1..200) {
+            val candidate = controller.next()!!
+            if (candidate.source == MusicSource.PACK) {
+                onPack = candidate
+                break
+            }
+        }
+        assertNotNull(onPack)
+
+        // Removing pack tracks while a pack track is active switches cleanly back to a bundled track
+        val afterDelete = controller.updateCatalog(bundled)
+        assertNotNull(afterDelete)
+        assertEquals(MusicSource.BUNDLED, afterDelete!!.source)
+        assertEquals(15, controller.totalTrackCount())
+
+        // Removing pack tracks while already on a bundled track preserves it
+        val packAddedAgain = controller.updateCatalog(bundled + pack)
+        assertEquals(afterDelete.id, packAddedAgain?.id)
+        assertNotEquals(MusicSource.PACK, controller.currentTrack()?.source)
+    }
+
+    @Test
+    fun `music pack manager extracts only valid oggs rejects zip slip and cleans on delete`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        MusicPackManager.deletePack(context, bundledCount = 15)
+
+        val tempZip = File.createTempFile("test-lofi-pack", ".zip", context.cacheDir)
+        val escapedFile = File(context.noBackupFilesDir ?: context.filesDir, "escape.ogg").apply { delete() }
+        try {
+            val dummyOggPayload = ByteArray(2048) { (it % 251).toByte() }
+            ZipOutputStream(FileOutputStream(tempZip)).use { zos ->
+                zos.putNextEntry(ZipEntry("valid-track-1.ogg"))
+                zos.write(dummyOggPayload)
+                zos.closeEntry()
+
+                zos.putNextEntry(ZipEntry("subfolder/valid-track-2.ogg"))
+                zos.write(dummyOggPayload)
+                zos.closeEntry()
+
+                zos.putNextEntry(ZipEntry("../escape.ogg"))
+                zos.write(dummyOggPayload)
+                zos.closeEntry()
+
+                zos.putNextEntry(ZipEntry("readme.txt"))
+                zos.write("ignored".toByteArray())
+                zos.closeEntry()
+            }
+
+            val packDir = MusicPackManager.getPackDirectory(context)
+            val extracted = MusicPackManager.extractOggZip(tempZip, packDir)
+            assertEquals(2, extracted)
+            assertFalse("Zip-slip entry must not be written outside pack dir", escapedFile.exists())
+
+            val installedState = MusicPackManager.inspectState(context, bundledCount = 15)
+            assertTrue(installedState is MusicPackUiState.Installed)
+            installedState as MusicPackUiState.Installed
+            assertEquals(15, installedState.bundledCount)
+            assertEquals(2, installedState.extraCount)
+            assertTrue(installedState.diskSizeBytes >= 4096L)
+
+            val afterDelete = MusicPackManager.deletePack(context, bundledCount = 15)
+            assertTrue(afterDelete is MusicPackUiState.NotInstalled)
+            assertEquals(0, MusicPackManager.getInstalledTrackFiles(context).size)
+        } finally {
+            tempZip.delete()
+            escapedFile.delete()
+            MusicPackManager.deletePack(context, bundledCount = 15)
+        }
     }
 
     @Test

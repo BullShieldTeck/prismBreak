@@ -64,6 +64,8 @@ class MainActivity : ComponentActivity() {
             val showStreakDialog by vm.showStreakDialog.collectAsStateWithLifecycle()
             val unlockCelebration by vm.unlockCelebration.collectAsStateWithLifecycle()
             val updateState by vm.updateState.collectAsStateWithLifecycle()
+            val musicState by vm.musicState.collectAsStateWithLifecycle()
+            val musicPackState by vm.musicPackState.collectAsStateWithLifecycle()
             val snapshot by vm.renderSnapshot.collectAsStateWithLifecycle()
             val context = LocalContext.current
             val isSystemDark = isSystemInDarkTheme()
@@ -132,6 +134,9 @@ class MainActivity : ComponentActivity() {
                                 onOpenAbout = { vm.navigateTo(AppScreen.About) },
                                 onToggleSound = vm::toggleSound,
                                 onToggleMusic = vm::toggleMusic,
+                                musicState = musicState,
+                                onPreviousMusic = vm::previousMusicTrack,
+                                onNextMusic = vm::nextMusicTrack,
                                 onExitApp = { finishAndRemoveTask() }
                             )
 
@@ -160,7 +165,11 @@ class MainActivity : ComponentActivity() {
                                 onToggleHaptics = vm::toggleHaptics,
                                 onSetControlMode = vm::setControlMode,
                                 onSetPaddleSensitivity = vm::setPaddleSensitivity,
-                                onSetTiltSensitivity = vm::setTiltSensitivity
+                                onSetTiltSensitivity = vm::setTiltSensitivity,
+                                musicState = musicState,
+                                onToggleMusic = vm::toggleMusic,
+                                onPreviousMusic = vm::previousMusicTrack,
+                                onNextMusic = vm::nextMusicTrack
                             )
 
                             AppScreen.Themes -> ThemesScreen(
@@ -185,8 +194,6 @@ class MainActivity : ComponentActivity() {
                                 onPersistFolder = vm::persistFolderUri,
                                 onCountFolderImages = vm::countFolderImages,
                                 onPreviewSound = vm::previewSoundTimbre,
-                                onPreviewMusic = vm::previewMusicTrack,
-                                onStopPreviewMusic = vm::stopMusicPreview,
                                 onSaveTheme = vm::saveAndActivateCustomTheme,
                                 onDeleteTheme = vm::deleteCustomTheme,
                                 onBack = vm::navigateBack
@@ -204,6 +211,13 @@ class MainActivity : ComponentActivity() {
                                 isTiltAvailable = vm.isTiltAvailable,
                                 onToggleSound = vm::toggleSound,
                                 onToggleMusic = vm::toggleMusic,
+                                musicState = musicState,
+                                onPreviousMusic = vm::previousMusicTrack,
+                                onNextMusic = vm::nextMusicTrack,
+                                musicPackState = musicPackState,
+                                onDownloadMusicPack = vm::downloadFullMusicPack,
+                                onCancelMusicPackDownload = vm::cancelMusicPackDownload,
+                                onDeleteMusicPack = vm::deleteFullMusicPack,
                                 onToggleHaptics = vm::toggleHaptics,
                                 onToggleScreenShake = vm::toggleScreenShake,
                                 onSetSensitivity = vm::setPaddleSensitivity,

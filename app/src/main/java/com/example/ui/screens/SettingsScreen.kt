@@ -22,13 +22,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -45,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -62,6 +71,8 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.ui.platform.LocalContext
 import com.example.BuildConfig
+import com.example.audio.MusicPackUiState
+import com.example.audio.MusicPlaybackState
 import com.example.data.ControlMode
 import com.example.data.PlayerProgress
 import com.example.notifications.StreakReminderManager
@@ -79,6 +90,13 @@ fun SettingsScreen(
     isTiltAvailable: Boolean,
     onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit = {},
+    musicState: MusicPlaybackState = MusicPlaybackState(),
+    onPreviousMusic: () -> Unit = {},
+    onNextMusic: () -> Unit = {},
+    musicPackState: MusicPackUiState = MusicPackUiState.NotInstalled(bundledCount = 15),
+    onDownloadMusicPack: () -> Unit = {},
+    onCancelMusicPackDownload: () -> Unit = {},
+    onDeleteMusicPack: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onToggleScreenShake: () -> Unit,
     onSetSensitivity: (Float) -> Unit,
@@ -98,6 +116,7 @@ fun SettingsScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showDeletePackConfirm by remember { mutableStateOf(false) }
     var pendingTestAfterGrant by remember { mutableStateOf(false) }
     var permissionDeniedNote by remember { mutableStateOf(false) }
 
@@ -257,14 +276,85 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     SettingToggleRow(
-                        title = "Musique d'ambiance",
-                        subtitle = "Mélodies adaptées au thème (accueil et en partie)",
+                        title = "Musique d'ambiance Lo-Fi",
+                        subtitle = "Playlist aléatoire hors ligne (accueil et en partie)",
                         checked = progress.musicEnabled,
                         accent = theme.accentSecondary,
                         theme = theme,
                         onCheckedChange = { onToggleMusic() },
                         testTag = "setting_music"
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = theme.textPrimary.copy(alpha = 0.04f),
+                        border = BorderStroke(1.dp, theme.cardBorder)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Lecteur rapide (${musicState.totalTracks} pistes)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = theme.accentSecondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (progress.musicEnabled) {
+                                    musicState.currentTrackTitle.ifBlank { "Open Lo-Fi" }
+                                } else {
+                                    "Musique désactivée"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = theme.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onPreviousMusic,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
+                                        .testTag("setting_music_prev"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, theme.cardBorder),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipPrevious,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Précédente", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = onNextMusic,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
+                                        .testTag("setting_music_next"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, theme.accentSecondary.copy(alpha = 0.65f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipNext,
+                                        contentDescription = null,
+                                        tint = theme.accentSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Suivante", maxLines = 1)
+                                }
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     SettingToggleRow(
                         title = "Effets sonores synthétisés",
@@ -295,6 +385,210 @@ fun SettingsScreen(
                         onCheckedChange = { onToggleScreenShake() },
                         testTag = "setting_shake"
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Open Lo-Fi Full Audio Pack Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("setting_music_pack_card"),
+                shape = RoundedCornerShape(20.dp),
+                color = theme.surfaceCard,
+                border = BorderStroke(1.dp, theme.cardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = theme.accentSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Pack audio complet (Open Lo-Fi)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = theme.textPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    when (val pack = musicPackState) {
+                        is MusicPackUiState.NotInstalled -> {
+                            Text(
+                                text = "${pack.bundledCount} pistes incluses hors ligne. Téléchargez les ${pack.extraAvailableCount} pistes supplémentaires (${pack.bundledCount + pack.extraAvailableCount} au total, ~${pack.estimatedSizeMb} Mo) en un seul clic.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = theme.textSecondary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = onDownloadMusicPack,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("setting_music_pack_download"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = theme.accentPrimary,
+                                    contentColor = theme.onAccentPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Télécharger le pack complet (~${pack.estimatedSizeMb} Mo)")
+                            }
+                        }
+
+                        is MusicPackUiState.Downloading -> {
+                            val pctText = pack.progress?.let { "${(it * 100).toInt()}% • " } ?: ""
+                            val downloadedMb = formatSizeMb(pack.downloadedBytes)
+                            val sizeSummary = if (pack.totalBytes > 0L) {
+                                "${pctText}${downloadedMb} / ${formatSizeMb(pack.totalBytes)} Mo"
+                            } else {
+                                "${downloadedMb} Mo"
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = pack.phase,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = theme.textPrimary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = sizeSummary,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = theme.accentSecondary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            if (pack.progress != null) {
+                                LinearProgressIndicator(
+                                    progress = { pack.progress.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50)),
+                                    color = theme.accentSecondary,
+                                    trackColor = theme.cardBorder
+                                )
+                            } else {
+                                LinearProgressIndicator(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(50)),
+                                    color = theme.accentSecondary,
+                                    trackColor = theme.cardBorder
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = onCancelMusicPackDownload,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp)
+                                    .testTag("setting_music_pack_cancel"),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
+                            ) {
+                                Text("Annuler")
+                            }
+                        }
+
+                        is MusicPackUiState.Installed -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = theme.positiveAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Pack complet installé • ${pack.bundledCount + pack.extraCount} pistes disponibles (${formatSizeMb(pack.diskSizeBytes)} Mo)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = theme.positiveAccent,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "La suppression libère l'espace tout en conservant les ${pack.bundledCount} pistes incluses.",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = theme.textSecondary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = { showDeletePackConfirm = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("setting_music_pack_delete"),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.75f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Supprimer le pack téléchargé")
+                            }
+                        }
+
+                        is MusicPackUiState.Error -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = if (pack.isOffline) Icons.Rounded.WifiOff else Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = DangerRed,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = pack.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = DangerRed
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = onDownloadMusicPack,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("setting_music_pack_retry"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = theme.accentPrimary,
+                                    contentColor = theme.onAccentPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Réessayer")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -607,6 +901,36 @@ fun SettingsScreen(
             )
         }
 
+        if (showDeletePackConfirm) {
+            val installedPack = musicPackState as? MusicPackUiState.Installed
+            val extraCount = installedPack?.extraCount ?: 151
+            val bundledCount = installedPack?.bundledCount ?: 15
+            AlertDialog(
+                onDismissRequest = { showDeletePackConfirm = false },
+                containerColor = theme.surfaceElevated,
+                title = { Text("Supprimer le pack audio ?", color = theme.textPrimary) },
+                text = {
+                    Text(
+                        "Les $extraCount pistes téléchargées seront supprimées pour libérer l'espace de stockage. Les $bundledCount pistes incluses avec le jeu restent disponibles hors ligne.",
+                        color = theme.textSecondary
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteMusicPack()
+                        showDeletePackConfirm = false
+                    }) {
+                        Text("Supprimer", color = DangerRed)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeletePackConfirm = false }) {
+                        Text("Annuler", color = theme.accentPrimary)
+                    }
+                }
+            )
+        }
+
         if (showResetConfirm) {
             AlertDialog(
                 onDismissRequest = { showResetConfirm = false },
@@ -785,4 +1109,7 @@ private fun SoundPackRow(
         }
     }
 }
+
+private fun formatSizeMb(bytes: Long): String =
+    String.format(Locale.getDefault(), "%.1f", bytes / (1024f * 1024f))
 

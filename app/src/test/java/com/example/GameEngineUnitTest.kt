@@ -9,7 +9,6 @@ import com.example.engine.GameStatus
 import com.example.engine.LevelCatalog
 import com.example.notifications.StreakReminderManager
 import com.example.ui.theme.GameThemes
-import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.SoundTimbre
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,7 +49,6 @@ class GameEngineUnitTest {
         assertEquals(15, GameThemes.all.size)
         assertEquals(15, GameThemes.all.map { it.id }.toSet().size)
         assertEquals(9, SoundTimbre.entries.size)
-        assertEquals(10, MusicTrack.entries.size)
 
         val starterIds = GameThemes.all.filter { it.requiredStars == 0 }.map { it.id }.toSet()
         assertEquals(

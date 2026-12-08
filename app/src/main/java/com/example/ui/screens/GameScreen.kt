@@ -34,10 +34,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.TouchApp
@@ -74,9 +78,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.audio.MusicPlaybackState
 import com.example.data.ControlMode
 import com.example.data.PlayerProgress
 import com.example.engine.GameConstants
@@ -108,7 +114,11 @@ fun GameScreen(
     onToggleHaptics: () -> Unit,
     onSetControlMode: (ControlMode) -> Unit,
     onSetPaddleSensitivity: (Float) -> Unit,
-    onSetTiltSensitivity: (Float) -> Unit
+    onSetTiltSensitivity: (Float) -> Unit,
+    musicState: MusicPlaybackState = MusicPlaybackState(),
+    onToggleMusic: () -> Unit = {},
+    onPreviousMusic: () -> Unit = {},
+    onNextMusic: () -> Unit = {}
 ) {
     var showBonusGuide by remember { mutableStateOf(false) }
     var showQuitConfirm by remember { mutableStateOf(false) }
@@ -431,6 +441,79 @@ fun GameScreen(
                                         thumbColor = theme.accentPrimary,
                                         activeTrackColor = theme.accentPrimary
                                     )
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Compact Lo-Fi Music Controls inside Pause Menu
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = theme.surfaceCard,
+                        border = BorderStroke(1.dp, theme.cardBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "MUSIQUE LO-FI",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = theme.accentSecondary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (progress.musicEnabled) {
+                                        musicState.currentTrackTitle.ifBlank { "Open Lo-Fi" }
+                                    } else {
+                                        "Musique coupée"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = theme.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(
+                                onClick = onPreviousMusic,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .testTag("pause_music_prev")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SkipPrevious,
+                                    contentDescription = "Piste précédente",
+                                    tint = theme.textPrimary
+                                )
+                            }
+                            IconButton(
+                                onClick = onToggleMusic,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .testTag("pause_music_toggle")
+                            ) {
+                                Icon(
+                                    imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                                    contentDescription = "Activer ou couper la musique",
+                                    tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
+                                )
+                            }
+                            IconButton(
+                                onClick = onNextMusic,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .testTag("pause_music_next")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SkipNext,
+                                    contentDescription = "Piste suivante",
+                                    tint = theme.textPrimary
                                 )
                             }
                         }

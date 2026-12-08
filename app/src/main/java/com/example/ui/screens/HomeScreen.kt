@@ -40,9 +40,12 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -72,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import com.example.BuildConfig
 import com.example.R
+import com.example.audio.MusicPlaybackState
 import com.example.data.BadgeIconKind
 import com.example.data.BadgeTier
 import com.example.data.PlayerProgress
@@ -96,6 +100,9 @@ fun HomeScreen(
     onOpenAbout: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit = {},
+    musicState: MusicPlaybackState = MusicPlaybackState(),
+    onPreviousMusic: () -> Unit = {},
+    onNextMusic: () -> Unit = {},
     onExitApp: () -> Unit
 ) {
     var showExitConfirm by remember { mutableStateOf(false) }
@@ -167,7 +174,91 @@ fun HomeScreen(
                 color = theme.textSecondary
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Compact Open Lo-Fi Mini Player
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_music_player"),
+                shape = RoundedCornerShape(18.dp),
+                color = theme.surfaceCard,
+                border = BorderStroke(1.dp, theme.cardBorder)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        contentDescription = null,
+                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (progress.musicEnabled) {
+                                musicState.currentTrackTitle.ifBlank { "Open Lo-Fi" }
+                            } else {
+                                "Musique coupée"
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                            color = theme.textPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Aléatoire • ${musicState.totalTracks} pistes Lo-Fi",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                            color = theme.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(
+                        onClick = onPreviousMusic,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("home_music_prev")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipPrevious,
+                            contentDescription = "Piste précédente",
+                            tint = theme.textPrimary
+                        )
+                    }
+                    IconButton(
+                        onClick = onToggleMusic,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("home_music_player_toggle")
+                    ) {
+                        Icon(
+                            imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                            contentDescription = "Activer ou couper la musique",
+                            tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
+                        )
+                    }
+                    IconButton(
+                        onClick = onNextMusic,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("home_music_next")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipNext,
+                            contentDescription = "Piste suivante",
+                            tint = theme.textPrimary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Stats Glass Card (tappable to view Stats & Badges)
             Surface(

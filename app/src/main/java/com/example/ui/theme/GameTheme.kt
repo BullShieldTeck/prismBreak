@@ -27,24 +27,6 @@ enum class ThemeBgStyle {
     PRISM_SPECTRUM
 }
 
-enum class MusicTrack(
-    val displayName: String,
-    val subtitle: String,
-    val bpmHome: Int,
-    val bpmGame: Int
-) {
-    CYBER_PULSE("Cyber Néon", "Nappes synthé sombres & arpèges électro", 86, 122),
-    MATERIAL_FLOW("Material Harmony", "Marimba doux, accords lumineux et pulse moderne", 84, 114),
-    CRYSTAL_GLASS("Cristal & Verre", "Harmoniques cristallines et nappes pures", 78, 110),
-    SYNTHWAVE_86("Synthwave 1986", "Basse rétro 80s et arpèges analogiques", 92, 126),
-    JUNGLE_TRIBAL("Jungle Émeraude", "Kalimba pentatonique et percussions douces", 88, 118),
-    MAGMA_FORGE("Magma & Forge", "Basse volcanique et pulsations intenses", 86, 128),
-    AURORA_DRIFT("Aurore Boréale", "Nappes célestes planantes et arpèges aériens", 76, 108),
-    SAKURA_ZEN("Sakura Zen", "Koto pincé japonais et ambiance apaisante", 76, 108),
-    NEBULA_LOFI("Nébuleuse Lo-Fi", "Accords jazz-chill feutrés et groove cosmique", 80, 112),
-    IMPERIAL_PRISM("Prisme Impérial", "Synthés majestueux et arpèges dorés", 84, 120)
-}
-
 enum class SoundTimbre(val displayName: String, val subtitle: String) {
     CYBER_PURE("Cyber Pur", "Lueurs néon nettes et précises"),
     MODERN_SOFT("Moderne 2026", "Attaque veloutée et basse douce"),
@@ -94,7 +76,6 @@ data class GameTheme(
     val bgStyle: ThemeBgStyle,
     val soundTimbre: SoundTimbre,
     val paddleStyle: PaddleStyle,
-    val musicTrack: MusicTrack = MusicTrack.CYBER_PULSE,
     val isLight: Boolean = false,
     val textPrimary: Color = Color.White,
     val textSecondary: Color = Color(0xB8FFFFFF),
@@ -146,8 +127,7 @@ object GameThemes {
         regenColor = Color(0xFF2EC4B6),
         bgStyle = ThemeBgStyle.CYBER_GRID,
         soundTimbre = SoundTimbre.CYBER_PURE,
-        paddleStyle = PaddleStyle.NEON_BEAM,
-        musicTrack = MusicTrack.CYBER_PULSE
+        paddleStyle = PaddleStyle.NEON_BEAM
     )
 
     val ObsidianGlass = GameTheme(
@@ -184,8 +164,7 @@ object GameThemes {
         regenColor = Color(0xFF34D399),
         bgStyle = ThemeBgStyle.OBSIDIAN_SHARDS,
         soundTimbre = SoundTimbre.CRYSTAL_GLASS,
-        paddleStyle = PaddleStyle.GLASS_BLADE,
-        musicTrack = MusicTrack.CRYSTAL_GLASS
+        paddleStyle = PaddleStyle.GLASS_BLADE
     )
 
     val AmoledPure = GameTheme(
@@ -222,8 +201,7 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.AMOLED_PURE,
         soundTimbre = SoundTimbre.CYBER_PURE,
-        paddleStyle = PaddleStyle.NEON_BEAM,
-        musicTrack = MusicTrack.CYBER_PULSE
+        paddleStyle = PaddleStyle.NEON_BEAM
     )
 
     val PureLight = GameTheme(
@@ -261,7 +239,6 @@ object GameThemes {
         bgStyle = ThemeBgStyle.PURE_LIGHT,
         soundTimbre = SoundTimbre.MODERN_SOFT,
         paddleStyle = PaddleStyle.NEON_BEAM,
-        musicTrack = MusicTrack.MATERIAL_FLOW,
         isLight = true,
         textPrimary = Color(0xFF0F172A),
         textSecondary = Color(0xFF475569),
@@ -303,8 +280,7 @@ object GameThemes {
         regenColor = Color(0xFF81C995),
         bgStyle = ThemeBgStyle.MATERIAL_DYNAMIC,
         soundTimbre = SoundTimbre.MODERN_SOFT,
-        paddleStyle = PaddleStyle.GLASS_BLADE,
-        musicTrack = MusicTrack.MATERIAL_FLOW
+        paddleStyle = PaddleStyle.GLASS_BLADE
     )
 
     val Synthwave1986 = GameTheme(
@@ -341,8 +317,7 @@ object GameThemes {
         regenColor = Color(0xFF00F5D4),
         bgStyle = ThemeBgStyle.SYNTHWAVE_HORIZON,
         soundTimbre = SoundTimbre.RETRO_SYNTH,
-        paddleStyle = PaddleStyle.CHROME_RETRO,
-        musicTrack = MusicTrack.SYNTHWAVE_86
+        paddleStyle = PaddleStyle.CHROME_RETRO
     )
 
     val JungleCanopy = GameTheme(
@@ -379,8 +354,7 @@ object GameThemes {
         regenColor = Color(0xFF4ADE80),
         bgStyle = ThemeBgStyle.JUNGLE_CANOPY,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE,
-        musicTrack = MusicTrack.JUNGLE_TRIBAL
+        paddleStyle = PaddleStyle.PRISM_WAVE
     )
 
     val MagmaPulse = GameTheme(
@@ -417,8 +391,7 @@ object GameThemes {
         regenColor = Color(0xFFFB8500),
         bgStyle = ThemeBgStyle.MAGMA_EMBERS,
         soundTimbre = SoundTimbre.ANALOG_WARM,
-        paddleStyle = PaddleStyle.FORGED_CORE,
-        musicTrack = MusicTrack.MAGMA_FORGE
+        paddleStyle = PaddleStyle.FORGED_CORE
     )
 
     val AuroraBorealis = GameTheme(
@@ -455,8 +428,7 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.AURORA_RIBBONS,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE,
-        musicTrack = MusicTrack.AURORA_DRIFT
+        paddleStyle = PaddleStyle.PRISM_WAVE
     )
 
     val SakuraCyber = GameTheme(
@@ -493,8 +465,7 @@ object GameThemes {
         regenColor = Color(0xFF5EEAD4),
         bgStyle = ThemeBgStyle.SAKURA_PETALS,
         soundTimbre = SoundTimbre.ZEN_BAMBOO,
-        paddleStyle = PaddleStyle.PRISM_WAVE,
-        musicTrack = MusicTrack.SAKURA_ZEN
+        paddleStyle = PaddleStyle.PRISM_WAVE
     )
 
     val CryoGlacier = GameTheme(
@@ -531,8 +502,7 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.CRYO_CRYSTALS,
         soundTimbre = SoundTimbre.CRYSTAL_GLASS,
-        paddleStyle = PaddleStyle.GLASS_BLADE,
-        musicTrack = MusicTrack.CRYSTAL_GLASS
+        paddleStyle = PaddleStyle.GLASS_BLADE
     )
 
     val SolarTempest = GameTheme(
@@ -569,8 +539,7 @@ object GameThemes {
         regenColor = Color(0xFF4ADE80),
         bgStyle = ThemeBgStyle.SOLAR_CORONA,
         soundTimbre = SoundTimbre.HYPER_PULSE,
-        paddleStyle = PaddleStyle.FORGED_CORE,
-        musicTrack = MusicTrack.MAGMA_FORGE
+        paddleStyle = PaddleStyle.FORGED_CORE
     )
 
     val NebulaVoid = GameTheme(
@@ -607,8 +576,7 @@ object GameThemes {
         regenColor = Color(0xFF34D399),
         bgStyle = ThemeBgStyle.NEBULA_VORTEX,
         soundTimbre = SoundTimbre.LOFI_CHILL,
-        paddleStyle = PaddleStyle.NEON_BEAM,
-        musicTrack = MusicTrack.NEBULA_LOFI
+        paddleStyle = PaddleStyle.NEON_BEAM
     )
 
     val ImperialOnyx = GameTheme(
@@ -645,8 +613,7 @@ object GameThemes {
         regenColor = Color(0xFF10B981),
         bgStyle = ThemeBgStyle.IMPERIAL_GOLD,
         soundTimbre = SoundTimbre.MODERN_SOFT,
-        paddleStyle = PaddleStyle.CHROME_RETRO,
-        musicTrack = MusicTrack.IMPERIAL_PRISM
+        paddleStyle = PaddleStyle.CHROME_RETRO
     )
 
     val PrismApotheosis = GameTheme(
@@ -683,8 +650,7 @@ object GameThemes {
         regenColor = Color(0xFF22E58A),
         bgStyle = ThemeBgStyle.PRISM_SPECTRUM,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE,
-        musicTrack = MusicTrack.IMPERIAL_PRISM
+        paddleStyle = PaddleStyle.PRISM_WAVE
     )
 
     val all: List<GameTheme> = listOf(
