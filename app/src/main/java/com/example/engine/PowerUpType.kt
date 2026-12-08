@@ -21,7 +21,7 @@ enum class PowerUpType(
         label = "Balle de Feu",
         description = "Traverse toutes les briques sans rebondir et détruit même l'acier.",
         isMalus = false,
-        badgeColor = Color(0xFFFF6D00)
+        badgeColor = Color(0xFFFACC15)
     ),
     WIDE_PADDLE(
         code = "++",
@@ -42,14 +42,14 @@ enum class PowerUpType(
         label = "Canons Laser",
         description = "Équipe la raquette de doubles canons plasma à tir automatique.",
         isMalus = false,
-        badgeColor = Color(0xFFFF2E93)
+        badgeColor = Color(0xFF818CF8)
     ),
     CHAIN_BOMB(
         code = "BOM",
         label = "Onde Explosive",
         description = "Les prochains impacts déclenchent une explosion de zone en chaîne.",
         isMalus = false,
-        badgeColor = Color(0xFFFF4D6D)
+        badgeColor = Color(0xFFA3E635)
     ),
     SHIELD(
         code = "BOU",
@@ -86,6 +86,6 @@ enum class PowerUpType(
         label = "Hyper Vitesse",
         description = "Malus à risque : accélère la balle mais offre +50% de points.",
         isMalus = true,
-        badgeColor = Color(0xFFF59E0B)
+        badgeColor = Color(0xFFDC2626)
     )
 }

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -23,32 +25,41 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.data.PlayerProgress
 import com.example.engine.LevelCatalog
 import com.example.engine.LevelMetadata
@@ -83,6 +94,7 @@ fun LevelSelectScreen(
     var selectedChapter by remember {
         mutableIntStateOf(((progress.highestUnlockedLevel - 1) / 10 + 1).coerceIn(1, 12))
     }
+    var lockedLevelTarget by remember { mutableStateOf<LevelMetadata?>(null) }
     val chapterRowState = rememberLazyListState()
 
     LaunchedEffect(selectedChapter) {
@@ -199,7 +211,13 @@ fun LevelSelectScreen(
                         stars = stars,
                         bestScore = bestScore,
                         theme = theme,
-                        onClick = { if (unlocked) onSelectLevel(level.number) }
+                        onClick = {
+                            if (unlocked) {
+                                onSelectLevel(level.number)
+                            } else {
+                                lockedLevelTarget = level
+                            }
+                        }
                     )
                 }
             }
@@ -208,6 +226,20 @@ fun LevelSelectScreen(
                 theme = theme,
                 onBack = onBack,
                 backTestTag = "level_select_back"
+            )
+        }
+
+        val lockedTarget = lockedLevelTarget
+        if (lockedTarget != null) {
+            LockedLevelDialog(
+                level = lockedTarget,
+                highestUnlockedLevel = progress.highestUnlockedLevel,
+                theme = theme,
+                onPlayCurrentHighest = {
+                    lockedLevelTarget = null
+                    onSelectLevel(progress.highestUnlockedLevel)
+                },
+                onDismiss = { lockedLevelTarget = null }
             )
         }
     }
@@ -230,7 +262,6 @@ private fun LevelCard(
 
     Surface(
         onClick = onClick,
-        enabled = unlocked,
         modifier = Modifier
             .fillMaxWidth()
             .height(124.dp)
@@ -302,6 +333,154 @@ private fun LevelCard(
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                         color = theme.textSecondary
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LockedLevelDialog(
+    level: LevelMetadata,
+    highestUnlockedLevel: Int,
+    theme: GameTheme,
+    onPlayCurrentHighest: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = if (level.isBoss) theme.accentSecondary else theme.accentPrimary
+    val message = if (level.number == highestUnlockedLevel + 1) {
+        "Terminez d'abord le niveau $highestUnlockedLevel pour débloquer ce niveau."
+    } else {
+        "Terminez d'abord les niveaux précédents (du niveau $highestUnlockedLevel au niveau ${level.number - 1}) pour débloquer ce niveau."
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 400.dp)
+                .testTag("locked_level_dialog"),
+            shape = RoundedCornerShape(24.dp),
+            color = theme.surfaceElevated,
+            border = BorderStroke(1.5.dp, accent.copy(alpha = 0.75f))
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accent.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        text = if (level.isBoss) "BOSS • NIVEAU ${level.number}" else "NIVEAU ${level.number}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = "Niveau verrouillé",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp),
+                    color = theme.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = level.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = theme.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = theme.surfaceCard,
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+                ) {
+                    Text(
+                        text = "Prochain niveau disponible : Niveau $highestUnlockedLevel",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = theme.textPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = onPlayCurrentHighest,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("locked_level_play_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = theme.accentPrimary,
+                        contentColor = theme.onAccentPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Jouer le niveau $highestUnlockedLevel",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .testTag("locked_level_ok_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, theme.cardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                ) {
+                    Text("Compris")
                 }
             }
         }

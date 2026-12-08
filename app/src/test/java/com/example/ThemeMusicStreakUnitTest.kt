@@ -12,8 +12,10 @@ import com.example.audio.SoundEngine
 import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
 import com.example.data.PlayerProgress
+import androidx.compose.ui.graphics.toArgb
 import com.example.engine.GameEngine
 import com.example.engine.LevelCatalog
+import com.example.engine.PowerUpType
 import com.example.ui.theme.GameThemes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -226,6 +228,26 @@ class ThemeMusicStreakUnitTest {
         val musicEngine = MusicEngine(context)
         assertEquals(15, musicEngine.bundledTrackCount)
         musicEngine.release()
+    }
+
+    @Test
+    fun `positive powerups avoid red hues while malus powerups stay unmistakably red`() {
+        val hsv = FloatArray(3)
+        PowerUpType.entries.forEach { powerUp ->
+            android.graphics.Color.colorToHSV(powerUp.badgeColor.toArgb(), hsv)
+            val hue = hsv[0]
+            if (powerUp.isMalus) {
+                assertTrue(
+                    "Malus ${powerUp.name} hue ($hue) must stay unmistakably red",
+                    hue <= 15f || hue >= 340f
+                )
+            } else {
+                assertTrue(
+                    "Bonus ${powerUp.name} hue ($hue) must stay outside red hues",
+                    hue in 35f..315f
+                )
+            }
+        }
     }
 
     @Test

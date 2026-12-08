@@ -109,7 +109,7 @@ fun DrawScope.drawPowerUpCapsule(
                 )
                 close()
             }
-            drawPath(inner, color = Color(0xFFFFF3B0))
+            drawPath(inner, color = Color(0xFFFFFFFF))
         }
 
         PowerUpType.WIDE_PADDLE -> {

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -33,11 +35,13 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -57,7 +61,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.data.CustomThemeSpec
 import com.example.data.PlayerProgress
 import com.example.ui.components.AnimatedThemeBackground
@@ -88,6 +97,7 @@ fun ThemesScreen(
 
     var pendingExportSpec by remember { mutableStateOf<CustomThemeSpec?>(null) }
     var pendingDeleteSpec by remember { mutableStateOf<CustomThemeSpec?>(null) }
+    var lockedThemeTarget by remember { mutableStateOf<GameTheme?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -120,17 +130,61 @@ fun ThemesScreen(
                 .align(Alignment.Center)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "THÈMES VISUELS",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = activeTheme.textPrimary
+                    color = activeTheme.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
                 )
-                Text(
-                    text = "Vos étoiles : ${progress.totalStars} ★",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = activeTheme.accentPrimary
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = activeTheme.surfaceCard,
+                    border = BorderStroke(1.2.dp, activeTheme.highlightGold.copy(alpha = 0.65f)),
+                    modifier = Modifier.testTag("themes_stars_badge")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "Vos étoiles",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = activeTheme.textSecondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "${progress.totalStars}",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = activeTheme.highlightGold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = "Étoiles",
+                                tint = activeTheme.highlightGold,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -245,7 +299,13 @@ fun ThemesScreen(
                         activeTheme = activeTheme,
                         unlocked = unlocked,
                         selected = selected,
-                        onClick = { if (unlocked) onSelectTheme(item.id) }
+                        onClick = {
+                            if (unlocked) {
+                                onSelectTheme(item.id)
+                            } else {
+                                lockedThemeTarget = item
+                            }
+                        }
                     )
                 }
             }
@@ -254,6 +314,16 @@ fun ThemesScreen(
                 theme = activeTheme,
                 onBack = onBack,
                 backTestTag = "themes_back"
+            )
+        }
+
+        val lockedTarget = lockedThemeTarget
+        if (lockedTarget != null) {
+            LockedThemeDialog(
+                themeItem = lockedTarget,
+                activeTheme = activeTheme,
+                totalStars = progress.totalStars,
+                onDismiss = { lockedThemeTarget = null }
             )
         }
 
@@ -373,7 +443,6 @@ private fun ThemeShowcaseCard(
 
     Surface(
         onClick = onClick,
-        enabled = unlocked,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("theme_card_${themeItem.id}"),
@@ -472,5 +541,145 @@ fun ThemeMiniPreviewCanvas(
             size = Size(size.width * 0.28f, 8f),
             cornerRadius = CornerRadius(4f, 4f)
         )
+    }
+}
+
+@Composable
+private fun LockedThemeDialog(
+    themeItem: GameTheme,
+    activeTheme: GameTheme,
+    totalStars: Int,
+    onDismiss: () -> Unit
+) {
+    val required = themeItem.requiredStars.coerceAtLeast(1)
+    val missing = (required - totalStars).coerceAtLeast(1)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 400.dp)
+                .testTag("locked_theme_dialog"),
+            shape = RoundedCornerShape(24.dp),
+            color = activeTheme.surfaceElevated,
+            border = BorderStroke(1.5.dp, activeTheme.highlightGold.copy(alpha = 0.75f))
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(activeTheme.highlightGold.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = activeTheme.highlightGold,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Thème verrouillé",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp),
+                    color = activeTheme.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = themeItem.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = activeTheme.accentPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                ThemeMiniPreviewCanvas(
+                    themeItem = themeItem,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Terminez des niveaux en mode Campagne pour cumuler $required ★ et débloquer ce thème.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = activeTheme.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = activeTheme.surfaceCard,
+                    border = BorderStroke(1.dp, activeTheme.highlightGold.copy(alpha = 0.45f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Vos étoiles : $totalStars ★",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = activeTheme.highlightGold,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Requis : $required ★",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = activeTheme.textSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { (totalStars.toFloat() / required.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(50)),
+                            color = activeTheme.highlightGold,
+                            trackColor = activeTheme.cardBorder
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Il vous manque encore $missing ★",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = activeTheme.textSecondary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("locked_theme_ok_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = activeTheme.accentPrimary,
+                        contentColor = activeTheme.onAccentPrimary
+                    )
+                ) {
+                    Text("Compris", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
     }
 }
