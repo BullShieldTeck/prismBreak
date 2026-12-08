@@ -34,6 +34,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -93,6 +95,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onToggleSound: () -> Unit,
+    onToggleMusic: () -> Unit = {},
     onExitApp: () -> Unit
 ) {
     var showExitConfirm by remember { mutableStateOf(false) }
@@ -116,12 +119,24 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar with quick audio toggle
+            // Top bar with quick music & audio toggles
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(
+                    onClick = onToggleMusic,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("home_music_toggle")
+                ) {
+                    Icon(
+                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        contentDescription = "Musique d'ambiance",
+                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
+                    )
+                }
                 IconButton(
                     onClick = onToggleSound,
                     modifier = Modifier

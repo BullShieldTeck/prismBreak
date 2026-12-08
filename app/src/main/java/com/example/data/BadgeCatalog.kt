@@ -299,7 +299,7 @@ object BadgeCatalog {
         GameBadge(
             id = "themes_14",
             title = "Panthéon Chromatique",
-            description = "Débloquer tous les 14 thèmes intégrés (360 ★)",
+            description = "Débloquer tous les ${GameThemes.all.size} thèmes intégrés (360 ★)",
             tier = BadgeTier.PRISM,
             iconKind = BadgeIconKind.ETERNAL_PRISM,
             progressText = { "${GameThemes.unlockedByStarsCount(it.totalStars).coerceAtMost(GameThemes.all.size)} / ${GameThemes.all.size}" },

@@ -1,5 +1,12 @@
 package com.example.ui.theme
 
+import android.content.Context
+import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 enum class ThemeBgStyle {
@@ -7,6 +14,7 @@ enum class ThemeBgStyle {
     OBSIDIAN_SHARDS,
     AMOLED_PURE,
     PURE_LIGHT,
+    MATERIAL_DYNAMIC,
     SYNTHWAVE_HORIZON,
     JUNGLE_CANOPY,
     MAGMA_EMBERS,
@@ -17,6 +25,24 @@ enum class ThemeBgStyle {
     NEBULA_VORTEX,
     IMPERIAL_GOLD,
     PRISM_SPECTRUM
+}
+
+enum class MusicTrack(
+    val displayName: String,
+    val subtitle: String,
+    val bpmHome: Int,
+    val bpmGame: Int
+) {
+    CYBER_PULSE("Cyber Néon", "Nappes synthé sombres & arpèges électro", 86, 122),
+    MATERIAL_FLOW("Material Harmony", "Marimba doux, accords lumineux et pulse moderne", 84, 114),
+    CRYSTAL_GLASS("Cristal & Verre", "Harmoniques cristallines et nappes pures", 78, 110),
+    SYNTHWAVE_86("Synthwave 1986", "Basse rétro 80s et arpèges analogiques", 92, 126),
+    JUNGLE_TRIBAL("Jungle Émeraude", "Kalimba pentatonique et percussions douces", 88, 118),
+    MAGMA_FORGE("Magma & Forge", "Basse volcanique et pulsations intenses", 86, 128),
+    AURORA_DRIFT("Aurore Boréale", "Nappes célestes planantes et arpèges aériens", 76, 108),
+    SAKURA_ZEN("Sakura Zen", "Koto pincé japonais et ambiance apaisante", 76, 108),
+    NEBULA_LOFI("Nébuleuse Lo-Fi", "Accords jazz-chill feutrés et groove cosmique", 80, 112),
+    IMPERIAL_PRISM("Prisme Impérial", "Synthés majestueux et arpèges dorés", 84, 120)
 }
 
 enum class SoundTimbre(val displayName: String, val subtitle: String) {
@@ -68,6 +94,7 @@ data class GameTheme(
     val bgStyle: ThemeBgStyle,
     val soundTimbre: SoundTimbre,
     val paddleStyle: PaddleStyle,
+    val musicTrack: MusicTrack = MusicTrack.CYBER_PULSE,
     val isLight: Boolean = false,
     val textPrimary: Color = Color.White,
     val textSecondary: Color = Color(0xB8FFFFFF),
@@ -119,7 +146,8 @@ object GameThemes {
         regenColor = Color(0xFF2EC4B6),
         bgStyle = ThemeBgStyle.CYBER_GRID,
         soundTimbre = SoundTimbre.CYBER_PURE,
-        paddleStyle = PaddleStyle.NEON_BEAM
+        paddleStyle = PaddleStyle.NEON_BEAM,
+        musicTrack = MusicTrack.CYBER_PULSE
     )
 
     val ObsidianGlass = GameTheme(
@@ -156,7 +184,8 @@ object GameThemes {
         regenColor = Color(0xFF34D399),
         bgStyle = ThemeBgStyle.OBSIDIAN_SHARDS,
         soundTimbre = SoundTimbre.CRYSTAL_GLASS,
-        paddleStyle = PaddleStyle.GLASS_BLADE
+        paddleStyle = PaddleStyle.GLASS_BLADE,
+        musicTrack = MusicTrack.CRYSTAL_GLASS
     )
 
     val AmoledPure = GameTheme(
@@ -193,7 +222,8 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.AMOLED_PURE,
         soundTimbre = SoundTimbre.CYBER_PURE,
-        paddleStyle = PaddleStyle.NEON_BEAM
+        paddleStyle = PaddleStyle.NEON_BEAM,
+        musicTrack = MusicTrack.CYBER_PULSE
     )
 
     val PureLight = GameTheme(
@@ -231,11 +261,50 @@ object GameThemes {
         bgStyle = ThemeBgStyle.PURE_LIGHT,
         soundTimbre = SoundTimbre.MODERN_SOFT,
         paddleStyle = PaddleStyle.NEON_BEAM,
+        musicTrack = MusicTrack.MATERIAL_FLOW,
         isLight = true,
         textPrimary = Color(0xFF0F172A),
         textSecondary = Color(0xFF475569),
         cardBorder = Color(0x1F0F172A),
         onAccentPrimary = Color.White
+    )
+
+    val MaterialYou = GameTheme(
+        id = "material_you",
+        title = "Material You",
+        subtitle = "Couleurs dynamiques adaptées au fond d'écran du téléphone",
+        unlockHint = "Débloqué dès le départ",
+        requiredStars = 0,
+        bgTop = Color(0xFF121318),
+        bgBottom = Color(0xFF1C1E26),
+        surfaceCard = Color(0xD920232D),
+        surfaceElevated = Color(0xEC2B2F3C),
+        accentPrimary = Color(0xFFA8C7FA),
+        accentSecondary = Color(0xFFE5B8F4),
+        accentTertiary = Color(0xFF8AB4F8),
+        gridColor = Color(0x20A8C7FA),
+        borderGlow = Color(0xFFA8C7FA),
+        paddleCore = Color(0xFFF1F5F9),
+        paddleEdge = Color(0xFFA8C7FA),
+        ballCore = Color(0xFFFFFFFF),
+        ballGlow = Color(0xFFA8C7FA),
+        fireballColor = Color(0xFFFF6B4A),
+        shieldColor = Color(0xFFA8C7FA),
+        brickPalette = listOf(
+            Color(0xFFA8C7FA),
+            Color(0xFF8AB4F8),
+            Color(0xFFC58AF9),
+            Color(0xFFE5B8F4),
+            Color(0xFF78D9EC)
+        ),
+        armorColor = Color(0xFF8E918F),
+        explosiveColor = Color(0xFFF2B8B5),
+        bonusColor = Color(0xFFFDD663),
+        regenColor = Color(0xFF81C995),
+        bgStyle = ThemeBgStyle.MATERIAL_DYNAMIC,
+        soundTimbre = SoundTimbre.MODERN_SOFT,
+        paddleStyle = PaddleStyle.GLASS_BLADE,
+        musicTrack = MusicTrack.MATERIAL_FLOW
     )
 
     val Synthwave1986 = GameTheme(
@@ -272,7 +341,8 @@ object GameThemes {
         regenColor = Color(0xFF00F5D4),
         bgStyle = ThemeBgStyle.SYNTHWAVE_HORIZON,
         soundTimbre = SoundTimbre.RETRO_SYNTH,
-        paddleStyle = PaddleStyle.CHROME_RETRO
+        paddleStyle = PaddleStyle.CHROME_RETRO,
+        musicTrack = MusicTrack.SYNTHWAVE_86
     )
 
     val JungleCanopy = GameTheme(
@@ -309,7 +379,8 @@ object GameThemes {
         regenColor = Color(0xFF4ADE80),
         bgStyle = ThemeBgStyle.JUNGLE_CANOPY,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE
+        paddleStyle = PaddleStyle.PRISM_WAVE,
+        musicTrack = MusicTrack.JUNGLE_TRIBAL
     )
 
     val MagmaPulse = GameTheme(
@@ -346,7 +417,8 @@ object GameThemes {
         regenColor = Color(0xFFFB8500),
         bgStyle = ThemeBgStyle.MAGMA_EMBERS,
         soundTimbre = SoundTimbre.ANALOG_WARM,
-        paddleStyle = PaddleStyle.FORGED_CORE
+        paddleStyle = PaddleStyle.FORGED_CORE,
+        musicTrack = MusicTrack.MAGMA_FORGE
     )
 
     val AuroraBorealis = GameTheme(
@@ -383,7 +455,8 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.AURORA_RIBBONS,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE
+        paddleStyle = PaddleStyle.PRISM_WAVE,
+        musicTrack = MusicTrack.AURORA_DRIFT
     )
 
     val SakuraCyber = GameTheme(
@@ -420,7 +493,8 @@ object GameThemes {
         regenColor = Color(0xFF5EEAD4),
         bgStyle = ThemeBgStyle.SAKURA_PETALS,
         soundTimbre = SoundTimbre.ZEN_BAMBOO,
-        paddleStyle = PaddleStyle.PRISM_WAVE
+        paddleStyle = PaddleStyle.PRISM_WAVE,
+        musicTrack = MusicTrack.SAKURA_ZEN
     )
 
     val CryoGlacier = GameTheme(
@@ -457,7 +531,8 @@ object GameThemes {
         regenColor = Color(0xFF2DD4BF),
         bgStyle = ThemeBgStyle.CRYO_CRYSTALS,
         soundTimbre = SoundTimbre.CRYSTAL_GLASS,
-        paddleStyle = PaddleStyle.GLASS_BLADE
+        paddleStyle = PaddleStyle.GLASS_BLADE,
+        musicTrack = MusicTrack.CRYSTAL_GLASS
     )
 
     val SolarTempest = GameTheme(
@@ -494,7 +569,8 @@ object GameThemes {
         regenColor = Color(0xFF4ADE80),
         bgStyle = ThemeBgStyle.SOLAR_CORONA,
         soundTimbre = SoundTimbre.HYPER_PULSE,
-        paddleStyle = PaddleStyle.FORGED_CORE
+        paddleStyle = PaddleStyle.FORGED_CORE,
+        musicTrack = MusicTrack.MAGMA_FORGE
     )
 
     val NebulaVoid = GameTheme(
@@ -531,7 +607,8 @@ object GameThemes {
         regenColor = Color(0xFF34D399),
         bgStyle = ThemeBgStyle.NEBULA_VORTEX,
         soundTimbre = SoundTimbre.LOFI_CHILL,
-        paddleStyle = PaddleStyle.NEON_BEAM
+        paddleStyle = PaddleStyle.NEON_BEAM,
+        musicTrack = MusicTrack.NEBULA_LOFI
     )
 
     val ImperialOnyx = GameTheme(
@@ -568,7 +645,8 @@ object GameThemes {
         regenColor = Color(0xFF10B981),
         bgStyle = ThemeBgStyle.IMPERIAL_GOLD,
         soundTimbre = SoundTimbre.MODERN_SOFT,
-        paddleStyle = PaddleStyle.CHROME_RETRO
+        paddleStyle = PaddleStyle.CHROME_RETRO,
+        musicTrack = MusicTrack.IMPERIAL_PRISM
     )
 
     val PrismApotheosis = GameTheme(
@@ -605,7 +683,8 @@ object GameThemes {
         regenColor = Color(0xFF22E58A),
         bgStyle = ThemeBgStyle.PRISM_SPECTRUM,
         soundTimbre = SoundTimbre.ETHEREAL_CHIME,
-        paddleStyle = PaddleStyle.PRISM_WAVE
+        paddleStyle = PaddleStyle.PRISM_WAVE,
+        musicTrack = MusicTrack.IMPERIAL_PRISM
     )
 
     val all: List<GameTheme> = listOf(
@@ -613,6 +692,7 @@ object GameThemes {
         ObsidianGlass,
         AmoledPure,
         PureLight,
+        MaterialYou,
         Synthwave1986,
         JungleCanopy,
         MagmaPulse,
@@ -632,4 +712,99 @@ object GameThemes {
 
     fun unlockedByStarsCount(totalStars: Int): Int =
         all.count { totalStars >= it.requiredStars }
+
+    fun resolveForContext(
+        theme: GameTheme,
+        context: Context,
+        isSystemDark: Boolean
+    ): GameTheme {
+        if (theme.id != MaterialYou.id) return theme
+
+        val scheme: ColorScheme = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isSystemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                fallbackMaterialScheme(isSystemDark)
+            }
+        }.getOrElse {
+            fallbackMaterialScheme(isSystemDark)
+        }
+
+        val isLight = !isSystemDark
+        val bgTop = scheme.background
+        val bgBottom = scheme.surface
+        val cardSurface = scheme.surfaceVariant.copy(alpha = if (isLight) 0.78f else 0.74f)
+        val elevatedSurface = scheme.surfaceVariant.copy(alpha = if (isLight) 0.96f else 0.94f)
+        val bricks = listOf(
+            scheme.primary,
+            scheme.secondary,
+            scheme.tertiary,
+            scheme.inversePrimary,
+            scheme.primary.copy(alpha = 0.85f)
+        )
+
+        return MaterialYou.copy(
+            bgTop = bgTop,
+            bgBottom = bgBottom,
+            surfaceCard = cardSurface,
+            surfaceElevated = elevatedSurface,
+            accentPrimary = scheme.primary,
+            accentSecondary = scheme.tertiary,
+            accentTertiary = scheme.secondary,
+            gridColor = scheme.primary.copy(alpha = if (isLight) 0.12f else 0.16f),
+            borderGlow = scheme.primary,
+            paddleCore = if (isLight) scheme.onBackground else Color.White,
+            paddleEdge = scheme.primary,
+            ballCore = if (isLight) scheme.onBackground else Color.White,
+            ballGlow = scheme.primary,
+            fireballColor = scheme.error,
+            shieldColor = scheme.tertiary,
+            brickPalette = bricks,
+            armorColor = scheme.outline,
+            explosiveColor = scheme.error,
+            bonusColor = scheme.tertiary,
+            regenColor = scheme.secondary,
+            isLight = isLight,
+            textPrimary = scheme.onBackground,
+            textSecondary = scheme.onSurfaceVariant,
+            cardBorder = scheme.outline.copy(alpha = if (isLight) 0.32f else 0.38f),
+            onAccentPrimary = scheme.onPrimary
+        )
+    }
+
+    private fun fallbackMaterialScheme(isSystemDark: Boolean): ColorScheme = if (isSystemDark) {
+        darkColorScheme(
+            primary = Color(0xFFA8C7FA),
+            onPrimary = Color(0xFF062E6F),
+            primaryContainer = Color(0xFF0842A0),
+            secondary = Color(0xFF8AB4F8),
+            tertiary = Color(0xFFE5B8F4),
+            inversePrimary = Color(0xFF0B57D0),
+            background = Color(0xFF121318),
+            onBackground = Color(0xFFE3E2E6),
+            surface = Color(0xFF1A1C24),
+            onSurface = Color(0xFFE3E2E6),
+            surfaceVariant = Color(0xFF282B36),
+            onSurfaceVariant = Color(0xFFC4C6D0),
+            outline = Color(0xFF8E9099),
+            error = Color(0xFFF2B8B5)
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF0B57D0),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFD3E3FD),
+            secondary = Color(0xFF00639B),
+            tertiary = Color(0xFF7D5260),
+            inversePrimary = Color(0xFFA8C7FA),
+            background = Color(0xFFF8F9FA),
+            onBackground = Color(0xFF1B1B1F),
+            surface = Color(0xFFEEF2F9),
+            onSurface = Color(0xFF1B1B1F),
+            surfaceVariant = Color(0xFFE1E5EF),
+            onSurfaceVariant = Color(0xFF44474F),
+            outline = Color(0xFF74777F),
+            error = Color(0xFFB3261E)
+        )
+    }
 }

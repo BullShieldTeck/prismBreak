@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.HapticHelper
+import com.example.audio.MusicEngine
+import com.example.audio.MusicMode
 import com.example.audio.SoundEngine
 import com.example.audio.TiltController
 import com.example.data.BadgeCatalog
@@ -22,6 +24,7 @@ import com.example.notifications.StreakReminderManager
 import com.example.ui.components.UnlockCelebration
 import com.example.ui.theme.GameTheme
 import com.example.ui.theme.GameThemes
+import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.SoundTimbre
 import com.example.update.UpdateCheckUiState
 import com.example.update.UpdateChecker
@@ -53,6 +56,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application)
     private val customThemeStore = CustomThemeStore(application)
     private val soundEngine = SoundEngine()
+    private val musicEngine = MusicEngine()
     private val hapticHelper = HapticHelper(application)
 
     private val _screen = MutableStateFlow<AppScreen>(AppScreen.Splash)
@@ -101,6 +105,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _updateState = MutableStateFlow<UpdateCheckUiState>(UpdateCheckUiState.Idle)
     val updateState: StateFlow<UpdateCheckUiState> = _updateState.asStateFlow()
     private var updateCheckJob: Job? = null
+
+    private var isAppForegrounded = true
+    private var musicPreviewTrack: MusicTrack? = null
+    private var lastSyncedGameStatus: GameStatus? = null
     private val statsMutex = Mutex()
     private var runBaselineThemeIds: Set<String>? = null
     private var runBaselineBadgeIds: Set<String>? = null
@@ -170,8 +178,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _renderSnapshot = MutableStateFlow(gameEngine.snapshot())
     val renderSnapshot: StateFlow<GameRenderSnapshot> = _renderSnapshot.asStateFlow()
 
+    private val initialDailyActivityJob: Job
+
     init {
-        viewModelScope.launch {
+        initialDailyActivityJob = viewModelScope.launch {
             repository.recordDailyActivity()
         }
         viewModelScope.launch {
@@ -180,6 +190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 hapticHelper.enabled = p.hapticsEnabled
                 soundEngine.activeTimbre = p.soundPackOverride ?: activeTheme.value.soundTimbre
                 syncTiltSensorState()
+                syncMusicState()
                 StreakReminderManager.syncPreferencesAndSchedule(
                     context = getApplication(),
                     enabled = p.reminderPromptSeen && p.streakReminderEnabled,
@@ -195,6 +206,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.collect { (t, customSpec) ->
                 soundEngine.activeTimbre = progress.value.soundPackOverride ?: t.soundTimbre
                 gameEngine.updateTheme(t)
+                syncMusicState()
                 if (customSpec != null) {
                     refreshBackgroundBitmapFor(customSpec)
                 } else {
@@ -203,6 +215,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun syncResolvedThemeForEngine(theme: GameTheme) {
+        gameEngine.updateTheme(theme)
+    }
+
+    fun syncMusicState() {
+        if (!isAppForegrounded) {
+            musicEngine.stopImmediately()
+            return
+        }
+        val preview = musicPreviewTrack
+        if (preview != null) {
+            musicEngine.updatePlayback(
+                enabled = true,
+                track = preview,
+                mode = MusicMode.HOME
+            )
+            return
+        }
+        val enabled = progress.value.musicEnabled && _screen.value != AppScreen.Splash
+        val status = _renderSnapshot.value.status
+        val mode = if (_screen.value == AppScreen.Game &&
+            (status == GameStatus.PLAYING || status == GameStatus.READY_TO_LAUNCH)
+        ) {
+            MusicMode.GAME
+        } else {
+            MusicMode.HOME
+        }
+        musicEngine.updatePlayback(
+            enabled = enabled,
+            track = activeTheme.value.musicTrack,
+            mode = mode
+        )
+    }
+
+    fun onAppStarted() {
+        isAppForegrounded = true
+        syncMusicState()
+    }
+
+    fun onAppStopped() {
+        isAppForegrounded = false
+        musicEngine.stopImmediately()
+        tiltController.stop()
+        flushPendingStats()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        tiltController.stop()
+        musicEngine.release()
     }
 
     fun syncTiltSensorState() {
@@ -214,11 +278,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             tiltController.stop()
             gameEngine.setTiltInput(0f)
         }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        tiltController.stop()
     }
 
     private fun refreshBackgroundBitmapFor(spec: CustomThemeSpec) {
@@ -244,13 +303,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_screen.value == AppScreen.Splash) {
             _screen.value = AppScreen.Home
             syncTiltSensorState()
+            syncMusicState()
             if (!startupDialogsHandledThisSession) {
                 startupDialogsHandledThisSession = true
                 viewModelScope.launch {
+                    initialDailyActivityJob.join()
                     val p = repository.progressFlow.first()
                     if (!p.reminderPromptSeen) {
                         _showReminderOnboardingDialog.value = true
-                    } else {
+                    } else if (repository.consumeDailyStreakPopupIfDue()) {
                         _showStreakDialog.value = true
                         soundEngine.playStreakFanfare(p.currentStreakDays)
                     }
@@ -270,14 +331,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _showReminderOnboardingDialog.value = false
         viewModelScope.launch {
             repository.completeReminderOnboarding(acceptReminder = false)
+            showStreakDialogAfterOnboarding()
         }
-        showStreakDialogAfterOnboarding()
     }
 
     fun showStreakDialogAfterOnboarding() {
         if (!_showStreakDialog.value) {
-            _showStreakDialog.value = true
-            soundEngine.playStreakFanfare(progress.value.currentStreakDays)
+            viewModelScope.launch {
+                if (!_showStreakDialog.value && repository.consumeDailyStreakPopupIfDue()) {
+                    _showStreakDialog.value = true
+                    soundEngine.playStreakFanfare(progress.value.currentStreakDays)
+                }
+            }
         }
     }
 
@@ -288,6 +353,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun navigateTo(target: AppScreen) {
         _screen.value = target
         syncTiltSensorState()
+        syncMusicState()
     }
 
     fun navigateBack() {
@@ -301,13 +367,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _screen.value = if (snap.isEndlessMode) AppScreen.Home else AppScreen.LevelSelect
                 }
             }
-            is AppScreen.ThemeEditor -> _screen.value = AppScreen.Themes
+            is AppScreen.ThemeEditor -> {
+                stopMusicPreview()
+                _screen.value = AppScreen.Themes
+            }
             AppScreen.LevelSelect, AppScreen.Themes, AppScreen.StatsBadges, AppScreen.Settings, AppScreen.About -> {
                 _screen.value = AppScreen.Home
             }
             else -> Unit
         }
         syncTiltSensorState()
+        syncMusicState()
     }
 
     private var statsFlushCounter = 0
@@ -412,7 +482,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         lastWaveObserved = 1
         refreshBackgroundIfCustom()
         _screen.value = AppScreen.Game
+        lastSyncedGameStatus = _renderSnapshot.value.status
         syncTiltSensorState()
+        syncMusicState()
     }
 
     fun startEndlessMode() {
@@ -425,13 +497,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         lastWaveObserved = 1
         refreshBackgroundIfCustom()
         _screen.value = AppScreen.Game
+        lastSyncedGameStatus = _renderSnapshot.value.status
         syncTiltSensorState()
+        syncMusicState()
     }
 
     fun stepSimulation(deltaSeconds: Float) {
         gameEngine.step(deltaSeconds)
         val snap = gameEngine.snapshot()
         _renderSnapshot.value = snap
+        if (snap.status != lastSyncedGameStatus) {
+            lastSyncedGameStatus = snap.status
+            syncMusicState()
+        }
         statsFlushCounter++
         if (!snap.isEndlessMode && snap.status == GameStatus.GAME_OVER && !campaignGameOverProcessedForRun) {
             campaignGameOverProcessedForRun = true
@@ -476,11 +554,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         flushPendingStats()
         gameEngine.pause()
         _renderSnapshot.value = gameEngine.snapshot()
+        lastSyncedGameStatus = _renderSnapshot.value.status
+        syncMusicState()
     }
 
     fun resumeGame() {
         gameEngine.resume()
         _renderSnapshot.value = gameEngine.snapshot()
+        lastSyncedGameStatus = _renderSnapshot.value.status
+        syncMusicState()
     }
 
     fun restartCurrentGame() {
@@ -506,6 +588,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val snap = _renderSnapshot.value
         _screen.value = if (snap.isEndlessMode) AppScreen.Home else AppScreen.LevelSelect
         syncTiltSensorState()
+        syncMusicState()
     }
 
     fun selectTheme(themeId: String) {
@@ -523,11 +606,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveAndActivateCustomTheme(spec: CustomThemeSpec) {
         val isNew = customThemeStore.getById(spec.id) == null
+        stopMusicPreview()
         viewModelScope.launch {
             customThemeStore.saveTheme(spec)
             if (isNew) repository.recordCustomThemeCreated()
             repository.selectTheme(spec.id)
             _screen.value = AppScreen.Themes
+            syncMusicState()
         }
     }
 
@@ -577,6 +662,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleSound() {
         val next = !progress.value.soundEnabled
         viewModelScope.launch { repository.setSoundEnabled(next) }
+    }
+
+    fun toggleMusic() {
+        val next = !progress.value.musicEnabled
+        viewModelScope.launch { repository.setMusicEnabled(next) }
+    }
+
+    fun previewMusicTrack(track: MusicTrack) {
+        musicPreviewTrack = track
+        syncMusicState()
+    }
+
+    fun stopMusicPreview() {
+        if (musicPreviewTrack != null) {
+            musicPreviewTrack = null
+            syncMusicState()
+        }
     }
 
     fun toggleHaptics() {

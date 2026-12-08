@@ -78,6 +78,7 @@ fun SettingsScreen(
     progress: PlayerProgress,
     isTiltAvailable: Boolean,
     onToggleSound: () -> Unit,
+    onToggleMusic: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onToggleScreenShake: () -> Unit,
     onSetSensitivity: (Float) -> Unit,
@@ -255,6 +256,16 @@ fun SettingsScreen(
                 border = BorderStroke(1.dp, theme.cardBorder)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    SettingToggleRow(
+                        title = "Musique d'ambiance",
+                        subtitle = "Mélodies adaptées au thème (accueil et en partie)",
+                        checked = progress.musicEnabled,
+                        accent = theme.accentSecondary,
+                        theme = theme,
+                        onCheckedChange = { onToggleMusic() },
+                        testTag = "setting_music"
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
                     SettingToggleRow(
                         title = "Effets sonores synthétisés",
                         subtitle = "Synthèse audio 100% locale sans latence",

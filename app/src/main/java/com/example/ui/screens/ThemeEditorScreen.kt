@@ -33,7 +33,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -75,6 +78,7 @@ import com.example.ui.components.AnimatedThemeBackground
 import com.example.ui.components.ErgonomicBottomBackBar
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.GameTheme
+import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.SoundTimbre
 import kotlinx.coroutines.launch
 
@@ -98,11 +102,16 @@ fun ThemeEditorScreen(
     onPersistFolder: suspend (android.net.Uri) -> String?,
     onCountFolderImages: (CustomThemeSpec) -> Int,
     onPreviewSound: (SoundTimbre) -> Unit,
+    onPreviewMusic: (MusicTrack) -> Unit = {},
+    onStopPreviewMusic: () -> Unit = {},
     onSaveTheme: (CustomThemeSpec) -> Unit,
     onDeleteTheme: (String) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    DisposableEffect(Unit) {
+        onDispose { onStopPreviewMusic() }
+    }
 
     val scope = rememberCoroutineScope()
     val isEditing = initialSpec != null
@@ -129,6 +138,8 @@ fun ThemeEditorScreen(
         }
     }
     var soundTimbre by remember { mutableStateOf(initialSpec?.soundTimbre ?: SoundTimbre.CYBER_PURE) }
+    var musicTrack by remember { mutableStateOf(initialSpec?.musicTrack ?: MusicTrack.CYBER_PULSE) }
+    var isPreviewingMusic by remember { mutableStateOf(false) }
 
     // 0 = Principal, 1 = Secondaire, 2 = Fond, 3..7 = Brique 1..5
     var activeColorTarget by remember { mutableIntStateOf(0) }
@@ -186,7 +197,8 @@ fun ThemeEditorScreen(
         accentPrimaryArgb = accentPrimaryArgb,
         accentSecondaryArgb = accentSecondaryArgb,
         brickPaletteArgbs = brickPalette.toList(),
-        soundTimbre = soundTimbre
+        soundTimbre = soundTimbre,
+        musicTrack = musicTrack
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -573,6 +585,85 @@ fun ThemeEditorScreen(
                                     )
                                     Text(
                                         text = timbre.subtitle,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                                        color = activeTheme.textSecondary.copy(alpha = 0.78f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Ambient Music Section
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = activeTheme.surfaceCard,
+                    border = BorderStroke(1.dp, activeTheme.cardBorder)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "MUSIQUE D'AMBIANCE",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = activeTheme.accentSecondary
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (isPreviewingMusic) {
+                                        isPreviewingMusic = false
+                                        onStopPreviewMusic()
+                                    } else {
+                                        isPreviewingMusic = true
+                                        onPreviewMusic(musicTrack)
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = if (isPreviewingMusic) Icons.Rounded.Stop else Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = activeTheme.accentSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (isPreviewingMusic) "Stop" else "Écouter",
+                                    color = activeTheme.accentSecondary
+                                )
+                            }
+                        }
+                        MusicTrack.entries.forEach { track ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        musicTrack = track
+                                        isPreviewingMusic = true
+                                        onPreviewMusic(track)
+                                    }
+                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = if (musicTrack == track) activeTheme.accentSecondary else Color.Transparent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = track.displayName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = if (musicTrack == track) activeTheme.textPrimary else activeTheme.textSecondary
+                                    )
+                                    Text(
+                                        text = track.subtitle,
                                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
                                         color = activeTheme.textSecondary.copy(alpha = 0.78f)
                                     )

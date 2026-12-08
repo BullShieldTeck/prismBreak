@@ -68,6 +68,7 @@ fun DrawScope.drawThemeBackground(
     when (theme.bgStyle) {
         ThemeBgStyle.CYBER_GRID -> drawCyberGrid(theme, phase, intensity)
         ThemeBgStyle.OBSIDIAN_SHARDS -> drawObsidianShards(theme, phase, intensity)
+        ThemeBgStyle.MATERIAL_DYNAMIC -> drawMaterialDynamic(theme, phase, intensity)
         ThemeBgStyle.SYNTHWAVE_HORIZON -> drawSynthwaveHorizon(theme, phase, intensity)
         ThemeBgStyle.JUNGLE_CANOPY -> drawJungleCanopy(theme, phase, intensity)
         ThemeBgStyle.MAGMA_EMBERS -> drawMagmaEmbers(theme, phase, intensity)
@@ -487,4 +488,50 @@ private fun DrawScope.drawPrismSpectrum(theme: GameTheme, phase: Float, intensit
         close()
     }
     drawPath(diamond, color = theme.accentPrimary.copy(alpha = 0.2f * intensity), style = Stroke(width = 2.2f))
+}
+
+private fun DrawScope.drawMaterialDynamic(theme: GameTheme, phase: Float, intensity: Float) {
+    val angle = phase * 2f * PI.toFloat()
+    val blobAlpha = if (theme.isLight) 0.16f * intensity else 0.18f * intensity
+
+    val c1 = Offset(
+        x = size.width * (0.28f + 0.08f * cos(angle)),
+        y = size.height * (0.22f + 0.06f * sin(angle))
+    )
+    val c2 = Offset(
+        x = size.width * (0.76f + 0.07f * sin(angle + 1.2f)),
+        y = size.height * (0.56f + 0.07f * cos(angle + 1.2f))
+    )
+    val c3 = Offset(
+        x = size.width * (0.38f + 0.06f * cos(angle + 2.4f)),
+        y = size.height * (0.82f + 0.05f * sin(angle + 2.4f))
+    )
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(theme.accentPrimary.copy(alpha = blobAlpha), Color.Transparent),
+            center = c1,
+            radius = size.width * 0.72f
+        ),
+        center = c1,
+        radius = size.width * 0.72f
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(theme.accentSecondary.copy(alpha = blobAlpha * 0.85f), Color.Transparent),
+            center = c2,
+            radius = size.width * 0.65f
+        ),
+        center = c2,
+        radius = size.width * 0.65f
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(theme.accentTertiary.copy(alpha = blobAlpha * 0.75f), Color.Transparent),
+            center = c3,
+            radius = size.width * 0.58f
+        ),
+        center = c3,
+        radius = size.width * 0.58f
+    )
 }

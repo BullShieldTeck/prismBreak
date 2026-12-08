@@ -34,6 +34,7 @@ data class PlayerProgress(
     val selectedThemeId: String = GameThemes.NeonCyber.id,
     val unlockAllThemes: Boolean = false,
     val soundEnabled: Boolean = true,
+    val musicEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val screenShakeEnabled: Boolean = true,
     val paddleSensitivity: Float = 1.0f,
@@ -49,6 +50,7 @@ data class PlayerProgress(
     val totalPowerUpsCollected: Int = 0,
     val customThemesCreated: Int = 0,
     val reminderPromptSeen: Boolean = false,
+    val lastStreakPopupDayEpoch: Long = 0L,
     val streakReminderEnabled: Boolean = false,
     val streakReminderHour: Int = 19,
     val streakReminderMinute: Int = 0
@@ -75,6 +77,7 @@ class GameRepository(private val context: Context) {
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
         val UNLOCK_ALL_THEMES = booleanPreferencesKey("unlock_all_themes")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val SCREEN_SHAKE_ENABLED = booleanPreferencesKey("screen_shake_enabled")
         val PADDLE_SENSITIVITY = floatPreferencesKey("paddle_sensitivity")
@@ -90,6 +93,7 @@ class GameRepository(private val context: Context) {
         val POWERUPS_COLLECTED = intPreferencesKey("total_powerups_collected")
         val CUSTOM_THEMES_CREATED = intPreferencesKey("custom_themes_created")
         val REMINDER_PROMPT_SEEN = booleanPreferencesKey("reminder_prompt_seen")
+        val LAST_STREAK_POPUP_DAY = longPreferencesKey("last_streak_popup_day_epoch")
         val STREAK_REMINDER_ENABLED = booleanPreferencesKey("streak_reminder_enabled")
         val STREAK_REMINDER_HOUR = intPreferencesKey("streak_reminder_hour")
         val STREAK_REMINDER_MINUTE = intPreferencesKey("streak_reminder_minute")
@@ -114,6 +118,7 @@ class GameRepository(private val context: Context) {
             selectedThemeId = prefs[Keys.SELECTED_THEME] ?: GameThemes.NeonCyber.id,
             unlockAllThemes = prefs[Keys.UNLOCK_ALL_THEMES] ?: false,
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+            musicEnabled = prefs[Keys.MUSIC_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             screenShakeEnabled = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true,
             paddleSensitivity = (prefs[Keys.PADDLE_SENSITIVITY] ?: 1.0f).coerceIn(0.75f, 1.5f),
@@ -129,6 +134,7 @@ class GameRepository(private val context: Context) {
             totalPowerUpsCollected = prefs[Keys.POWERUPS_COLLECTED] ?: 0,
             customThemesCreated = prefs[Keys.CUSTOM_THEMES_CREATED] ?: 0,
             reminderPromptSeen = prefs[Keys.REMINDER_PROMPT_SEEN] ?: false,
+            lastStreakPopupDayEpoch = prefs[Keys.LAST_STREAK_POPUP_DAY] ?: 0L,
             streakReminderEnabled = prefs[Keys.STREAK_REMINDER_ENABLED] ?: false,
             streakReminderHour = (prefs[Keys.STREAK_REMINDER_HOUR] ?: 19).coerceIn(0, 23),
             streakReminderMinute = (prefs[Keys.STREAK_REMINDER_MINUTE] ?: 0).coerceIn(0, 59)
@@ -268,6 +274,23 @@ class GameRepository(private val context: Context) {
         context.prismDataStore.edit { prefs -> prefs[Keys.SOUND_ENABLED] = enabled }
     }
 
+    suspend fun setMusicEnabled(enabled: Boolean) {
+        context.prismDataStore.edit { prefs -> prefs[Keys.MUSIC_ENABLED] = enabled }
+    }
+
+    suspend fun consumeDailyStreakPopupIfDue(): Boolean {
+        var shouldShow = false
+        context.prismDataStore.edit { prefs ->
+            val today = currentLocalDayIndex()
+            val lastShown = prefs[Keys.LAST_STREAK_POPUP_DAY] ?: 0L
+            if (shouldShowStreakPopupToday(lastShown, today)) {
+                prefs[Keys.LAST_STREAK_POPUP_DAY] = today
+                shouldShow = true
+            }
+        }
+        return shouldShow
+    }
+
     suspend fun setHapticsEnabled(enabled: Boolean) {
         context.prismDataStore.edit { prefs -> prefs[Keys.HAPTICS_ENABLED] = enabled }
     }
@@ -322,6 +345,7 @@ class GameRepository(private val context: Context) {
     suspend fun resetAllProgress() {
         context.prismDataStore.edit { prefs ->
             val keepSound = prefs[Keys.SOUND_ENABLED] ?: true
+            val keepMusic = prefs[Keys.MUSIC_ENABLED] ?: true
             val keepHaptics = prefs[Keys.HAPTICS_ENABLED] ?: true
             val keepShake = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true
             val keepControl = prefs[Keys.CONTROL_MODE] ?: ControlMode.TOUCH.name
@@ -331,6 +355,7 @@ class GameRepository(private val context: Context) {
             val keepReminderMinute = prefs[Keys.STREAK_REMINDER_MINUTE] ?: 0
             prefs.clear()
             prefs[Keys.SOUND_ENABLED] = keepSound
+            prefs[Keys.MUSIC_ENABLED] = keepMusic
             prefs[Keys.HAPTICS_ENABLED] = keepHaptics
             prefs[Keys.SCREEN_SHAKE_ENABLED] = keepShake
             prefs[Keys.CONTROL_MODE] = keepControl
@@ -378,5 +403,10 @@ class GameRepository(private val context: Context) {
 
     private fun serializeIntMap(map: Map<Int, Int>): String {
         return map.entries.sortedBy { it.key }.joinToString(";") { "${it.key}:${it.value}" }
+    }
+
+    companion object {
+        fun shouldShowStreakPopupToday(lastShownDayEpoch: Long, todayDayEpoch: Long): Boolean =
+            lastShownDayEpoch != todayDayEpoch
     }
 }

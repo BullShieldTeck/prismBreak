@@ -9,6 +9,7 @@ import com.example.engine.GameStatus
 import com.example.engine.LevelCatalog
 import com.example.notifications.StreakReminderManager
 import com.example.ui.theme.GameThemes
+import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.SoundTimbre
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,18 +46,19 @@ class GameEngineUnitTest {
     }
 
     @Test
-    fun fourteenVisualThemesScaleUpToThreeSixtyStarsAndFourAtLaunch() {
-        assertEquals(14, GameThemes.all.size)
-        assertEquals(14, GameThemes.all.map { it.id }.toSet().size)
+    fun fifteenVisualThemesScaleUpToThreeSixtyStarsAndFiveAtLaunch() {
+        assertEquals(15, GameThemes.all.size)
+        assertEquals(15, GameThemes.all.map { it.id }.toSet().size)
         assertEquals(9, SoundTimbre.entries.size)
+        assertEquals(10, MusicTrack.entries.size)
 
         val starterIds = GameThemes.all.filter { it.requiredStars == 0 }.map { it.id }.toSet()
         assertEquals(
-            setOf("neon_cyber", "obsidian_glass", "amoled_pure", "pure_light"),
+            setOf("neon_cyber", "obsidian_glass", "amoled_pure", "pure_light", "material_you"),
             starterIds
         )
         assertEquals(360, GameThemes.all.maxOf { it.requiredStars })
-        assertEquals(14, GameThemes.unlockedByStarsCount(360))
+        assertEquals(15, GameThemes.unlockedByStarsCount(360))
         assertTrue(GameThemes.PureLight.isLight)
         assertEquals(androidx.compose.ui.graphics.Color.White, GameThemes.PureLight.bgTop)
         assertEquals(androidx.compose.ui.graphics.Color.White, GameThemes.PureLight.bgBottom)

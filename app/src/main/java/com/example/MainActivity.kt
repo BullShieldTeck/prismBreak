@@ -13,6 +13,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,7 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.StatsBadgesScreen
 import com.example.ui.screens.ThemeEditorScreen
 import com.example.ui.screens.ThemesScreen
+import com.example.ui.theme.GameThemes
 import com.example.ui.theme.PrismBreakTheme
 import com.example.update.UpdateCheckUiState
 
@@ -64,6 +66,14 @@ class MainActivity : ComponentActivity() {
             val updateState by vm.updateState.collectAsStateWithLifecycle()
             val snapshot by vm.renderSnapshot.collectAsStateWithLifecycle()
             val context = LocalContext.current
+            val isSystemDark = isSystemInDarkTheme()
+            val resolvedTheme = remember(activeTheme, isSystemDark) {
+                GameThemes.resolveForContext(activeTheme, context, isSystemDark)
+            }
+
+            LaunchedEffect(resolvedTheme) {
+                vm.syncResolvedThemeForEngine(resolvedTheme)
+            }
 
             var pendingStreakAfterPerm by remember { mutableStateOf(false) }
             val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -75,13 +85,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(activeTheme.isLight) {
+            LaunchedEffect(resolvedTheme.isLight) {
                 val controller = WindowInsetsControllerCompat(window, window.decorView)
-                controller.isAppearanceLightStatusBars = activeTheme.isLight
-                controller.isAppearanceLightNavigationBars = activeTheme.isLight
+                controller.isAppearanceLightStatusBars = resolvedTheme.isLight
+                controller.isAppearanceLightNavigationBars = resolvedTheme.isLight
             }
 
-            PrismBreakTheme(activeGameTheme = activeTheme) {
+            PrismBreakTheme(activeGameTheme = resolvedTheme) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AnimatedContent(
                         targetState = screen,
@@ -90,12 +100,12 @@ class MainActivity : ComponentActivity() {
                     ) { current ->
                         when (current) {
                             AppScreen.Splash -> SplashScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 onFinished = vm::finishSplash
                             )
 
                             AppScreen.Home -> HomeScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 progress = progress,
                                 showReminderOnboardingDialog = showReminderOnboarding,
                                 showStreakDialog = showStreakDialog,
@@ -121,11 +131,12 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = { vm.navigateTo(AppScreen.Settings) },
                                 onOpenAbout = { vm.navigateTo(AppScreen.About) },
                                 onToggleSound = vm::toggleSound,
+                                onToggleMusic = vm::toggleMusic,
                                 onExitApp = { finishAndRemoveTask() }
                             )
 
                             AppScreen.LevelSelect -> LevelSelectScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 progress = progress,
                                 onSelectLevel = vm::startCampaignLevel,
                                 onBack = vm::navigateBack
@@ -133,7 +144,7 @@ class MainActivity : ComponentActivity() {
 
                             AppScreen.Game -> GameScreen(
                                 snapshot = snapshot,
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 progress = progress,
                                 backgroundBitmap = activeBgBitmap,
                                 isTiltAvailable = vm.isTiltAvailable,
@@ -153,7 +164,7 @@ class MainActivity : ComponentActivity() {
                             )
 
                             AppScreen.Themes -> ThemesScreen(
-                                activeTheme = activeTheme,
+                                activeTheme = resolvedTheme,
                                 progress = progress,
                                 customThemes = customThemes,
                                 statusBanner = statusBanner,
@@ -168,28 +179,31 @@ class MainActivity : ComponentActivity() {
                             )
 
                             is AppScreen.ThemeEditor -> ThemeEditorScreen(
-                                activeTheme = activeTheme,
+                                activeTheme = resolvedTheme,
                                 initialSpec = vm.getCustomTheme(current.editingId),
                                 onImportImage = vm::importPickedImage,
                                 onPersistFolder = vm::persistFolderUri,
                                 onCountFolderImages = vm::countFolderImages,
                                 onPreviewSound = vm::previewSoundTimbre,
+                                onPreviewMusic = vm::previewMusicTrack,
+                                onStopPreviewMusic = vm::stopMusicPreview,
                                 onSaveTheme = vm::saveAndActivateCustomTheme,
                                 onDeleteTheme = vm::deleteCustomTheme,
                                 onBack = vm::navigateBack
                             )
 
                             AppScreen.StatsBadges -> StatsBadgesScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 progress = progress,
                                 onBack = vm::navigateBack
                             )
 
                             AppScreen.Settings -> SettingsScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 progress = progress,
                                 isTiltAvailable = vm.isTiltAvailable,
                                 onToggleSound = vm::toggleSound,
+                                onToggleMusic = vm::toggleMusic,
                                 onToggleHaptics = vm::toggleHaptics,
                                 onToggleScreenShake = vm::toggleScreenShake,
                                 onSetSensitivity = vm::setPaddleSensitivity,
@@ -208,7 +222,7 @@ class MainActivity : ComponentActivity() {
                             )
 
                             AppScreen.About -> AboutScreen(
-                                theme = activeTheme,
+                                theme = resolvedTheme,
                                 isCheckingUpdate = updateState is UpdateCheckUiState.Checking,
                                 onCheckUpdate = vm::checkForUpdates,
                                 onBack = vm::navigateBack
@@ -220,7 +234,7 @@ class MainActivity : ComponentActivity() {
                     if (activeCelebration != null) {
                         UnlockCelebrationDialog(
                             celebration = activeCelebration,
-                            activeTheme = activeTheme,
+                            activeTheme = resolvedTheme,
                             onActivateTheme = vm::activateUnlockedTheme,
                             onDismiss = vm::dismissUnlockCelebration
                         )
@@ -228,13 +242,18 @@ class MainActivity : ComponentActivity() {
 
                     UpdateCheckDialog(
                         state = updateState,
-                        theme = activeTheme,
+                        theme = resolvedTheme,
                         onRetry = vm::checkForUpdates,
                         onDismiss = vm::dismissUpdateDialog
                     )
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vm.onAppStarted()
     }
 
     override fun onUserLeaveHint() {
@@ -244,7 +263,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        vm.flushPendingStats()
+        vm.onAppStopped()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

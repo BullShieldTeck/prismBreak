@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.CustomThemeSpec
@@ -81,6 +83,8 @@ fun ThemesScreen(
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val isSystemDark = isSystemInDarkTheme()
 
     var pendingExportSpec by remember { mutableStateOf<CustomThemeSpec?>(null) }
     var pendingDeleteSpec by remember { mutableStateOf<CustomThemeSpec?>(null) }
@@ -230,7 +234,10 @@ fun ThemesScreen(
                     }
                 }
 
-                items(GameThemes.all, key = { it.id }) { item ->
+                items(GameThemes.all, key = { it.id }) { rawItem ->
+                    val item = remember(rawItem, isSystemDark) {
+                        GameThemes.resolveForContext(rawItem, context, isSystemDark)
+                    }
                     val unlocked = progress.isThemeUnlocked(item.id)
                     val selected = item.id == activeTheme.id
                     ThemeShowcaseCard(
