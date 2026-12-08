@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,17 +69,61 @@ fun StatsBadgesScreen(
                 .align(Alignment.Center)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "STATS & BADGES",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = theme.textPrimary
+                    color = theme.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
                 )
-                Text(
-                    text = "${unlockedSet.size} / ${BadgeCatalog.all.size} badges débloqués",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = theme.accentPrimary
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = theme.surfaceCard,
+                    border = BorderStroke(1.2.dp, theme.highlightGold.copy(alpha = 0.65f)),
+                    modifier = Modifier.testTag("stats_badges_counter_badge")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(
+                            text = "Badges débloqués",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = theme.textSecondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "${unlockedSet.size}/${BadgeCatalog.all.size}",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = theme.highlightGold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.EmojiEvents,
+                                contentDescription = "Badges",
+                                tint = theme.highlightGold,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
