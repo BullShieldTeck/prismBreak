@@ -59,7 +59,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.ui.platform.LocalContext
+import com.example.BuildConfig
 import com.example.data.ControlMode
 import com.example.data.PlayerProgress
 import com.example.notifications.StreakReminderManager
@@ -88,6 +90,8 @@ fun SettingsScreen(
     onSetStreakReminderTime: (Int, Int) -> Unit,
     onTestStreakReminder: () -> Unit,
     onResetProgress: () -> Unit,
+    isCheckingUpdate: Boolean = false,
+    onCheckUpdate: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -517,6 +521,51 @@ fun SettingsScreen(
                         onCheckedChange = onSetUnlockAllThemes,
                         testTag = "setting_unlock_themes"
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = theme.surfaceCard,
+                border = BorderStroke(1.dp, theme.cardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Mises à jour",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = theme.textPrimary
+                    )
+                    Text(
+                        text = "Version installée : v${BuildConfig.VERSION_NAME} • Vérification manuelle sur GitHub",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = theme.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = onCheckUpdate,
+                        enabled = !isCheckingUpdate,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_check_update_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, theme.accentPrimary.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = theme.accentPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (isCheckingUpdate) "Vérification..." else "Vérifier les mises à jour"
+                        )
+                    }
                 }
             }
 

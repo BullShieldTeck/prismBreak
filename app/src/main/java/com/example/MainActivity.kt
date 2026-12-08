@@ -30,6 +30,7 @@ import com.example.notifications.StreakReminderManager
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
 import com.example.ui.components.UnlockCelebrationDialog
+import com.example.ui.components.UpdateCheckDialog
 import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.GameScreen
 import com.example.ui.screens.HomeScreen
@@ -40,6 +41,7 @@ import com.example.ui.screens.StatsBadgesScreen
 import com.example.ui.screens.ThemeEditorScreen
 import com.example.ui.screens.ThemesScreen
 import com.example.ui.theme.PrismBreakTheme
+import com.example.update.UpdateCheckUiState
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
             val showReminderOnboarding by vm.showReminderOnboardingDialog.collectAsStateWithLifecycle()
             val showStreakDialog by vm.showStreakDialog.collectAsStateWithLifecycle()
             val unlockCelebration by vm.unlockCelebration.collectAsStateWithLifecycle()
+            val updateState by vm.updateState.collectAsStateWithLifecycle()
             val snapshot by vm.renderSnapshot.collectAsStateWithLifecycle()
             val context = LocalContext.current
 
@@ -199,11 +202,15 @@ class MainActivity : ComponentActivity() {
                                 onSetStreakReminderTime = vm::setStreakReminderTime,
                                 onTestStreakReminder = vm::sendTestStreakReminder,
                                 onResetProgress = vm::resetProgress,
+                                isCheckingUpdate = updateState is UpdateCheckUiState.Checking,
+                                onCheckUpdate = vm::checkForUpdates,
                                 onBack = vm::navigateBack
                             )
 
                             AppScreen.About -> AboutScreen(
                                 theme = activeTheme,
+                                isCheckingUpdate = updateState is UpdateCheckUiState.Checking,
+                                onCheckUpdate = vm::checkForUpdates,
                                 onBack = vm::navigateBack
                             )
                         }
@@ -218,6 +225,13 @@ class MainActivity : ComponentActivity() {
                             onDismiss = vm::dismissUnlockCelebration
                         )
                     }
+
+                    UpdateCheckDialog(
+                        state = updateState,
+                        theme = activeTheme,
+                        onRetry = vm::checkForUpdates,
+                        onDismiss = vm::dismissUpdateDialog
+                    )
                 }
             }
         }

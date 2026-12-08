@@ -23,6 +23,9 @@ import com.example.ui.components.UnlockCelebration
 import com.example.ui.theme.GameTheme
 import com.example.ui.theme.GameThemes
 import com.example.ui.theme.SoundTimbre
+import com.example.update.UpdateCheckUiState
+import com.example.update.UpdateChecker
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -94,6 +97,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _unlockCelebration = MutableStateFlow<UnlockCelebration?>(null)
     val unlockCelebration: StateFlow<UnlockCelebration?> = _unlockCelebration.asStateFlow()
+
+    private val _updateState = MutableStateFlow<UpdateCheckUiState>(UpdateCheckUiState.Idle)
+    val updateState: StateFlow<UpdateCheckUiState> = _updateState.asStateFlow()
+    private var updateCheckJob: Job? = null
     private val statsMutex = Mutex()
     private var runBaselineThemeIds: Set<String>? = null
     private var runBaselineBadgeIds: Set<String>? = null
@@ -636,5 +643,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 repository.resetAllProgress()
             }
         }
+    }
+
+    fun checkForUpdates() {
+        if (_updateState.value is UpdateCheckUiState.Checking) return
+        updateCheckJob?.cancel()
+        _updateState.value = UpdateCheckUiState.Checking
+        updateCheckJob = viewModelScope.launch {
+            val result = UpdateChecker.checkForUpdate(getApplication())
+            if (_updateState.value is UpdateCheckUiState.Checking) {
+                _updateState.value = result
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        updateCheckJob?.cancel()
+        updateCheckJob = null
+        _updateState.value = UpdateCheckUiState.Idle
     }
 }

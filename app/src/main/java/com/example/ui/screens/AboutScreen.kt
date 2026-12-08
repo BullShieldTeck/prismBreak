@@ -23,17 +23,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.engine.PowerUpType
 import com.example.ui.components.AnimatedThemeBackground
@@ -44,6 +49,8 @@ import com.example.ui.theme.GameTheme
 @Composable
 fun AboutScreen(
     theme: GameTheme,
+    isCheckingUpdate: Boolean = false,
+    onCheckUpdate: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -90,7 +97,7 @@ fun AboutScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Édition 2026  v1",
+                            text = "Édition 2026 • v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = theme.textSecondary
                         )
@@ -110,9 +117,32 @@ fun AboutScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "100% Hors-Ligne • Zéro Publicité",
+                                text = "Jeu Hors-Ligne • Zéro Publicité",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = theme.accentSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        OutlinedButton(
+                            onClick = onCheckUpdate,
+                            enabled = !isCheckingUpdate,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("about_check_update_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, theme.accentPrimary.copy(alpha = 0.7f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = theme.accentPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                if (isCheckingUpdate) "Vérification..." else "Vérifier les mises à jour"
                             )
                         }
                     }
