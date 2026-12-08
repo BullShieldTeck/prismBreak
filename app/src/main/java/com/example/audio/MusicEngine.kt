@@ -172,6 +172,7 @@ class MusicEngine(private val context: Context) {
     private var isForeground: Boolean = true
     private var isEnabled: Boolean = false
     private var isInActiveGame: Boolean = false
+    private var userVolume: Float = 0.7f
     private var playbackGeneration: Long = 0L
     private var consecutiveErrors: Int = 0
     private var isReleased: Boolean = false
@@ -199,12 +200,19 @@ class MusicEngine(private val context: Context) {
         playbackState = _playbackState.asStateFlow()
     }
 
-    fun setPlaybackContext(foreground: Boolean, enabled: Boolean, isInActiveGame: Boolean) {
+    fun setPlaybackContext(
+        foreground: Boolean,
+        enabled: Boolean,
+        isInActiveGame: Boolean,
+        volume: Float = userVolume
+    ) {
         runOnMain {
-            val volumeChanged = this.isInActiveGame != isInActiveGame
+            val clampedVol = volume.coerceIn(0f, 1f)
+            val volumeChanged = this.isInActiveGame != isInActiveGame || this.userVolume != clampedVol
             this.isForeground = foreground
             this.isEnabled = enabled
             this.isInActiveGame = isInActiveGame
+            this.userVolume = clampedVol
 
             val shouldPlay = foreground && enabled && playlist.totalTrackCount() > 0
             if (!shouldPlay) {
@@ -217,6 +225,16 @@ class MusicEngine(private val context: Context) {
                 startOrResumeCurrentInternal()
             }
             publishState()
+        }
+    }
+
+    fun setVolume(volume: Float) {
+        runOnMain {
+            userVolume = volume.coerceIn(0f, 1f)
+            if (isPrepared) {
+                val v = targetVolume()
+                runCatching { mediaPlayer?.setVolume(v, v) }
+            }
         }
     }
 
@@ -312,7 +330,8 @@ class MusicEngine(private val context: Context) {
             }
     }
 
-    private fun targetVolume(): Float = if (isInActiveGame) VOLUME_GAME else VOLUME_HOME
+    private fun targetVolume(): Float =
+        ((if (isInActiveGame) VOLUME_GAME_MAX else VOLUME_HOME_MAX) * userVolume).coerceIn(0f, 1f)
 
     private fun runOnMain(block: () -> Unit) {
         if (isReleased) return
@@ -470,8 +489,8 @@ class MusicEngine(private val context: Context) {
     }
 
     private companion object {
-        const val VOLUME_HOME = 0.42f
-        const val VOLUME_GAME = 0.28f
+        const val VOLUME_HOME_MAX = 0.85f
+        const val VOLUME_GAME_MAX = 0.65f
         const val MAX_CONSECUTIVE_ERRORS = 3
     }
 }

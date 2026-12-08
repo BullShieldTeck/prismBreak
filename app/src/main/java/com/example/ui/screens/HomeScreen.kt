@@ -126,24 +126,12 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar with quick music & audio toggles
+            // Top bar with quick sound toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = onToggleMusic,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("home_music_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
-                        contentDescription = "Musique d'ambiance",
-                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
-                    )
-                }
                 IconButton(
                     onClick = onToggleSound,
                     modifier = Modifier
@@ -212,7 +200,7 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Aléatoire • ${musicState.totalTracks} pistes Lo-Fi",
+                            text = "${musicState.totalTracks} pistes Lo-Fi",
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
                             color = theme.textSecondary,
                             maxLines = 1,
@@ -235,7 +223,7 @@ fun HomeScreen(
                         onClick = onToggleMusic,
                         modifier = Modifier
                             .size(38.dp)
-                            .testTag("home_music_player_toggle")
+                            .testTag("home_music_toggle")
                     ) {
                         Icon(
                             imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,

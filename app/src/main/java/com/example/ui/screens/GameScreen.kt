@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -118,7 +119,10 @@ fun GameScreen(
     musicState: MusicPlaybackState = MusicPlaybackState(),
     onToggleMusic: () -> Unit = {},
     onPreviousMusic: () -> Unit = {},
-    onNextMusic: () -> Unit = {}
+    onNextMusic: () -> Unit = {},
+    onSetMusicVolume: (Float) -> Unit = {},
+    onSetSoundVolume: (Float) -> Unit = {},
+    onPreviewSfxVolume: () -> Unit = {}
 ) {
     var showBonusGuide by remember { mutableStateOf(false) }
     var showQuitConfirm by remember { mutableStateOf(false) }
@@ -186,9 +190,11 @@ fun GameScreen(
                 snapshot = snapshot,
                 theme = theme,
                 soundEnabled = progress.soundEnabled,
+                musicEnabled = progress.musicEnabled,
                 hapticsEnabled = progress.hapticsEnabled,
                 onBackClick = handleBackRequest,
                 onToggleSound = onToggleSound,
+                onToggleMusic = onToggleMusic,
                 onToggleHaptics = onToggleHaptics,
                 onOpenBonusGuide = {
                     onPause()
@@ -360,6 +366,7 @@ fun GameScreen(
                                         .height(44.dp)
                                         .testTag("pause_control_touch"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     border = BorderStroke(
                                         width = if (touchSelected) 1.6.dp else 1.dp,
                                         color = if (touchSelected) theme.accentPrimary else theme.cardBorder
@@ -370,8 +377,14 @@ fun GameScreen(
                                     )
                                 ) {
                                     Icon(Icons.Rounded.TouchApp, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text("Doigt", fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Doigt",
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
 
                                 val tiltSelected = progress.controlMode == ControlMode.TILT && isTiltAvailable
@@ -383,6 +396,7 @@ fun GameScreen(
                                         .height(44.dp)
                                         .testTag("pause_control_tilt"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     border = BorderStroke(
                                         width = if (tiltSelected) 1.6.dp else 1.dp,
                                         color = if (tiltSelected) theme.accentSecondary else theme.cardBorder
@@ -393,8 +407,14 @@ fun GameScreen(
                                     )
                                 ) {
                                     Icon(Icons.Rounded.ScreenRotation, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(if (isTiltAvailable) "Inclinaison" else "Absent", fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = if (isTiltAvailable) "Inclinaison" else "Absent",
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
 
@@ -448,74 +468,124 @@ fun GameScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Compact Lo-Fi Music Controls inside Pause Menu
+                    // Audio & Music Controls inside Pause Menu
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         color = theme.surfaceCard,
                         border = BorderStroke(1.dp, theme.cardBorder)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "AUDIO & MUSIQUE",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = theme.accentSecondary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (progress.musicEnabled) {
+                                            musicState.currentTrackTitle.ifBlank { "Open Lo-Fi" }
+                                        } else {
+                                            "Musique coupée"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = theme.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onPreviousMusic,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("pause_music_prev")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipPrevious,
+                                        contentDescription = "Piste précédente",
+                                        tint = theme.textPrimary
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onToggleMusic,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("pause_music_toggle")
+                                ) {
+                                    Icon(
+                                        imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                                        contentDescription = "Activer ou couper la musique",
+                                        tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
+                                    )
+                                }
+                                IconButton(
+                                    onClick = onNextMusic,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("pause_music_next")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SkipNext,
+                                        contentDescription = "Piste suivante",
+                                        tint = theme.textPrimary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Volume musique", style = MaterialTheme.typography.bodyMedium, color = theme.textPrimary)
                                 Text(
-                                    text = "MUSIQUE LO-FI",
+                                    "${(progress.musicVolume * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = theme.accentSecondary,
-                                    fontWeight = FontWeight.Bold
+                                    color = theme.accentSecondary
                                 )
+                            }
+                            Slider(
+                                value = progress.musicVolume,
+                                onValueChange = onSetMusicVolume,
+                                valueRange = 0f..1f,
+                                enabled = progress.musicEnabled,
+                                modifier = Modifier.testTag("pause_music_volume"),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = theme.accentSecondary,
+                                    activeTrackColor = theme.accentSecondary
+                                )
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Volume bruitages", style = MaterialTheme.typography.bodyMedium, color = theme.textPrimary)
                                 Text(
-                                    text = if (progress.musicEnabled) {
-                                        musicState.currentTrackTitle.ifBlank { "Open Lo-Fi" }
-                                    } else {
-                                        "Musique coupée"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = theme.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    "${(progress.soundVolume * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = theme.accentPrimary
                                 )
                             }
-                            IconButton(
-                                onClick = onPreviousMusic,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .testTag("pause_music_prev")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SkipPrevious,
-                                    contentDescription = "Piste précédente",
-                                    tint = theme.textPrimary
+                            Slider(
+                                value = progress.soundVolume,
+                                onValueChange = onSetSoundVolume,
+                                onValueChangeFinished = onPreviewSfxVolume,
+                                valueRange = 0f..1f,
+                                enabled = progress.soundEnabled,
+                                modifier = Modifier.testTag("pause_sound_volume"),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = theme.accentPrimary,
+                                    activeTrackColor = theme.accentPrimary
                                 )
-                            }
-                            IconButton(
-                                onClick = onToggleMusic,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .testTag("pause_music_toggle")
-                            ) {
-                                Icon(
-                                    imageVector = if (progress.musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
-                                    contentDescription = "Activer ou couper la musique",
-                                    tint = if (progress.musicEnabled) theme.accentSecondary else theme.textSecondary
-                                )
-                            }
-                            IconButton(
-                                onClick = onNextMusic,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .testTag("pause_music_next")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SkipNext,
-                                    contentDescription = "Piste suivante",
-                                    tint = theme.textPrimary
-                                )
-                            }
+                            )
                         }
                     }
 
@@ -736,9 +806,11 @@ private fun GameHudBar(
     snapshot: GameRenderSnapshot,
     theme: GameTheme,
     soundEnabled: Boolean,
+    musicEnabled: Boolean,
     hapticsEnabled: Boolean,
     onBackClick: () -> Unit,
     onToggleSound: () -> Unit,
+    onToggleMusic: () -> Unit,
     onToggleHaptics: () -> Unit,
     onOpenBonusGuide: () -> Unit,
     onPause: () -> Unit
@@ -763,7 +835,7 @@ private fun GameHudBar(
                 IconButton(
                     onClick = onBackClick,
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(36.dp)
                         .testTag("hud_back_button")
                 ) {
                     Icon(
@@ -835,20 +907,33 @@ private fun GameHudBar(
                 IconButton(
                     onClick = onOpenBonusGuide,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .testTag("hud_bonus_guide_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Bolt,
                         contentDescription = "Aperçu des bonus",
                         tint = theme.highlightGold,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onToggleMusic,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("hud_music_toggle")
+                ) {
+                    Icon(
+                        imageVector = if (musicEnabled) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
+                        contentDescription = "Musique",
+                        tint = if (musicEnabled) theme.accentSecondary else theme.textSecondary.copy(alpha = 0.55f),
+                        modifier = Modifier.size(19.dp)
                     )
                 }
                 IconButton(
                     onClick = onToggleSound,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .testTag("hud_sound_toggle")
                 ) {
                     Icon(
@@ -861,7 +946,7 @@ private fun GameHudBar(
                 IconButton(
                     onClick = onToggleHaptics,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .testTag("hud_haptics_toggle")
                 ) {
                     Icon(
@@ -874,14 +959,14 @@ private fun GameHudBar(
                 IconButton(
                     onClick = onPause,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .testTag("hud_pause_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Pause,
                         contentDescription = "Pause",
                         tint = theme.textPrimary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }

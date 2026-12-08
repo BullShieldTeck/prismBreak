@@ -7,9 +7,11 @@ import com.example.audio.MusicPackManager
 import com.example.audio.MusicPackUiState
 import com.example.audio.MusicSource
 import com.example.audio.ShufflePlaylistController
+import com.example.audio.SoundEngine
 import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
 import com.example.ui.theme.GameThemes
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -181,6 +183,30 @@ class ThemeMusicStreakUnitTest {
             escapedFile.delete()
             MusicPackManager.deletePack(context, bundledCount = 15)
         }
+    }
+
+    @Test
+    fun `independent music and sound volumes persist and clamp in repository and sound engine`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = GameRepository(context)
+        val soundEngine = SoundEngine()
+
+        runBlocking {
+            repo.setMusicVolume(0.25f)
+            repo.setSoundVolume(0.95f)
+            val first = repo.progressFlow.first()
+            assertEquals(0.25f, first.musicVolume, 0.001f)
+            assertEquals(0.95f, first.soundVolume, 0.001f)
+
+            repo.setMusicVolume(1.75f)
+            repo.setSoundVolume(-0.4f)
+            val clamped = repo.progressFlow.first()
+            assertEquals(1.0f, clamped.musicVolume, 0.001f)
+            assertEquals(0.0f, clamped.soundVolume, 0.001f)
+        }
+
+        soundEngine.masterVolume = 0.42f
+        assertEquals(0.42f, soundEngine.masterVolume, 0.001f)
     }
 
     @Test

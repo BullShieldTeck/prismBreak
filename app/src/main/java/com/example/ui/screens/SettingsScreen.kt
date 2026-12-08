@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -93,6 +94,9 @@ fun SettingsScreen(
     musicState: MusicPlaybackState = MusicPlaybackState(),
     onPreviousMusic: () -> Unit = {},
     onNextMusic: () -> Unit = {},
+    onSetMusicVolume: (Float) -> Unit = {},
+    onSetSoundVolume: (Float) -> Unit = {},
+    onPreviewSfxVolume: () -> Unit = {},
     musicPackState: MusicPackUiState = MusicPackUiState.NotInstalled(bundledCount = 15),
     onDownloadMusicPack: () -> Unit = {},
     onCancelMusicPackDownload: () -> Unit = {},
@@ -277,12 +281,39 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     SettingToggleRow(
                         title = "Musique d'ambiance Lo-Fi",
-                        subtitle = "Playlist aléatoire hors ligne (accueil et en partie)",
+                        subtitle = "Playlist hors ligne (accueil et en partie)",
                         checked = progress.musicEnabled,
                         accent = theme.accentSecondary,
                         theme = theme,
                         onCheckedChange = { onToggleMusic() },
                         testTag = "setting_music"
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Volume musique",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = theme.textPrimary
+                        )
+                        Text(
+                            text = "${(progress.musicVolume * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = theme.accentSecondary
+                        )
+                    }
+                    Slider(
+                        value = progress.musicVolume,
+                        onValueChange = onSetMusicVolume,
+                        valueRange = 0f..1f,
+                        enabled = progress.musicEnabled,
+                        modifier = Modifier.testTag("setting_music_volume"),
+                        colors = SliderDefaults.colors(
+                            thumbColor = theme.accentSecondary,
+                            activeTrackColor = theme.accentSecondary
+                        )
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
@@ -322,6 +353,7 @@ fun SettingsScreen(
                                         .height(42.dp)
                                         .testTag("setting_music_prev"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     border = BorderStroke(1.dp, theme.cardBorder),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
                                 ) {
@@ -331,7 +363,12 @@ fun SettingsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Précédente", maxLines = 1)
+                                    Text(
+                                        text = "Précédente",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                                 OutlinedButton(
                                     onClick = onNextMusic,
@@ -340,6 +377,7 @@ fun SettingsScreen(
                                         .height(42.dp)
                                         .testTag("setting_music_next"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     border = BorderStroke(1.dp, theme.accentSecondary.copy(alpha = 0.65f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
                                 ) {
@@ -350,7 +388,12 @@ fun SettingsScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Suivante", maxLines = 1)
+                                    Text(
+                                        text = "Suivante",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
@@ -364,6 +407,34 @@ fun SettingsScreen(
                         theme = theme,
                         onCheckedChange = { onToggleSound() },
                         testTag = "setting_sound"
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Volume bruitages",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = theme.textPrimary
+                        )
+                        Text(
+                            text = "${(progress.soundVolume * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = theme.accentPrimary
+                        )
+                    }
+                    Slider(
+                        value = progress.soundVolume,
+                        onValueChange = onSetSoundVolume,
+                        onValueChangeFinished = onPreviewSfxVolume,
+                        valueRange = 0f..1f,
+                        enabled = progress.soundEnabled,
+                        modifier = Modifier.testTag("setting_sound_volume"),
+                        colors = SliderDefaults.colors(
+                            thumbColor = theme.accentPrimary,
+                            activeTrackColor = theme.accentPrimary
+                        )
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     SettingToggleRow(

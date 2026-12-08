@@ -26,6 +26,9 @@ class SoundEngine {
     var enabled: Boolean = true
 
     @Volatile
+    var masterVolume: Float = 0.85f
+
+    @Volatile
     var activeTimbre: SoundTimbre = SoundTimbre.CYBER_PURE
 
     private val zenScale = floatArrayOf(261.63f, 293.66f, 329.63f, 392.00f, 440.00f, 523.25f, 587.33f, 659.25f, 783.99f)
@@ -321,6 +324,8 @@ class SoundEngine {
     }
 
     private fun writeAudio(pcm: ShortArray) {
+        val vol = masterVolume.coerceIn(0f, 1f)
+        if (vol <= 0.001f) return
         try {
             val bufferSize = (pcm.size * 2).coerceAtLeast(
                 AudioTrack.getMinBufferSize(
@@ -360,6 +365,7 @@ class SoundEngine {
 
                 override fun onPeriodicNotification(audioTrack: AudioTrack?) {}
             })
+            track.setVolume(vol)
             track.play()
         } catch (_: Throwable) {
             // Gracefully ignore audio hardware unavailability on headless/test devices
