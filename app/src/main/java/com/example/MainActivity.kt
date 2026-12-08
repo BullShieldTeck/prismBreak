@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.notifications.StreakReminderManager
 import com.example.ui.AppScreen
 import com.example.ui.MainViewModel
+import com.example.ui.components.QuickTutorialDialog
 import com.example.ui.components.UnlockCelebrationDialog
 import com.example.ui.components.UpdateCheckDialog
 import com.example.ui.screens.AboutScreen
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
             val statusBanner by vm.statusBanner.collectAsStateWithLifecycle()
             val showReminderOnboarding by vm.showReminderOnboardingDialog.collectAsStateWithLifecycle()
             val showStreakDialog by vm.showStreakDialog.collectAsStateWithLifecycle()
+            val showQuickTutorial by vm.showQuickTutorial.collectAsStateWithLifecycle()
             val unlockCelebration by vm.unlockCelebration.collectAsStateWithLifecycle()
             val updateState by vm.updateState.collectAsStateWithLifecycle()
             val musicState by vm.musicState.collectAsStateWithLifecycle()
@@ -238,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                 onResetProgress = vm::resetProgress,
                                 isCheckingUpdate = updateState is UpdateCheckUiState.Checking,
                                 onCheckUpdate = vm::checkForUpdates,
+                                onOpenTutorial = vm::openQuickTutorial,
                                 onBack = vm::navigateBack
                             )
 
@@ -245,6 +248,7 @@ class MainActivity : ComponentActivity() {
                                 theme = resolvedTheme,
                                 isCheckingUpdate = updateState is UpdateCheckUiState.Checking,
                                 onCheckUpdate = vm::checkForUpdates,
+                                onOpenTutorial = vm::openQuickTutorial,
                                 onBack = vm::navigateBack
                             )
                         }
@@ -266,6 +270,13 @@ class MainActivity : ComponentActivity() {
                         onRetry = vm::checkForUpdates,
                         onDismiss = vm::dismissUpdateDialog
                     )
+
+                    if (showQuickTutorial) {
+                        QuickTutorialDialog(
+                            theme = resolvedTheme,
+                            onFinish = vm::dismissQuickTutorial
+                        )
+                    }
                 }
             }
         }

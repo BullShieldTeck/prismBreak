@@ -52,6 +52,7 @@ data class PlayerProgress(
     val totalPowerUpsCollected: Int = 0,
     val customThemesCreated: Int = 0,
     val reminderPromptSeen: Boolean = false,
+    val tutorialSeen: Boolean = false,
     val lastStreakPopupDayEpoch: Long = 0L,
     val streakReminderEnabled: Boolean = false,
     val streakReminderHour: Int = 19,
@@ -97,6 +98,7 @@ class GameRepository(private val context: Context) {
         val POWERUPS_COLLECTED = intPreferencesKey("total_powerups_collected")
         val CUSTOM_THEMES_CREATED = intPreferencesKey("custom_themes_created")
         val REMINDER_PROMPT_SEEN = booleanPreferencesKey("reminder_prompt_seen")
+        val TUTORIAL_SEEN = booleanPreferencesKey("tutorial_seen")
         val LAST_STREAK_POPUP_DAY = longPreferencesKey("last_streak_popup_day_epoch")
         val STREAK_REMINDER_ENABLED = booleanPreferencesKey("streak_reminder_enabled")
         val STREAK_REMINDER_HOUR = intPreferencesKey("streak_reminder_hour")
@@ -140,6 +142,7 @@ class GameRepository(private val context: Context) {
             totalPowerUpsCollected = prefs[Keys.POWERUPS_COLLECTED] ?: 0,
             customThemesCreated = prefs[Keys.CUSTOM_THEMES_CREATED] ?: 0,
             reminderPromptSeen = prefs[Keys.REMINDER_PROMPT_SEEN] ?: false,
+            tutorialSeen = prefs[Keys.TUTORIAL_SEEN] ?: false,
             lastStreakPopupDayEpoch = prefs[Keys.LAST_STREAK_POPUP_DAY] ?: 0L,
             streakReminderEnabled = prefs[Keys.STREAK_REMINDER_ENABLED] ?: false,
             streakReminderHour = (prefs[Keys.STREAK_REMINDER_HOUR] ?: 19).coerceIn(0, 23),
@@ -335,6 +338,12 @@ class GameRepository(private val context: Context) {
         context.prismDataStore.edit { prefs -> prefs[Keys.UNLOCK_ALL_THEMES] = unlockAll }
     }
 
+    suspend fun markTutorialSeen() {
+        context.prismDataStore.edit { prefs ->
+            prefs[Keys.TUTORIAL_SEEN] = true
+        }
+    }
+
     suspend fun completeReminderOnboarding(acceptReminder: Boolean) {
         context.prismDataStore.edit { prefs ->
             prefs[Keys.REMINDER_PROMPT_SEEN] = true
@@ -360,20 +369,26 @@ class GameRepository(private val context: Context) {
         context.prismDataStore.edit { prefs ->
             val keepSound = prefs[Keys.SOUND_ENABLED] ?: true
             val keepMusic = prefs[Keys.MUSIC_ENABLED] ?: true
+            val keepSoundVolume = prefs[Keys.SOUND_VOLUME] ?: 0.85f
+            val keepMusicVolume = prefs[Keys.MUSIC_VOLUME] ?: 0.7f
             val keepHaptics = prefs[Keys.HAPTICS_ENABLED] ?: true
             val keepShake = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true
             val keepControl = prefs[Keys.CONTROL_MODE] ?: ControlMode.TOUCH.name
             val keepPromptSeen = prefs[Keys.REMINDER_PROMPT_SEEN] ?: false
+            val keepTutorialSeen = prefs[Keys.TUTORIAL_SEEN] ?: false
             val keepReminderEnabled = prefs[Keys.STREAK_REMINDER_ENABLED] ?: false
             val keepReminderHour = prefs[Keys.STREAK_REMINDER_HOUR] ?: 19
             val keepReminderMinute = prefs[Keys.STREAK_REMINDER_MINUTE] ?: 0
             prefs.clear()
             prefs[Keys.SOUND_ENABLED] = keepSound
             prefs[Keys.MUSIC_ENABLED] = keepMusic
+            prefs[Keys.SOUND_VOLUME] = keepSoundVolume
+            prefs[Keys.MUSIC_VOLUME] = keepMusicVolume
             prefs[Keys.HAPTICS_ENABLED] = keepHaptics
             prefs[Keys.SCREEN_SHAKE_ENABLED] = keepShake
             prefs[Keys.CONTROL_MODE] = keepControl
             prefs[Keys.REMINDER_PROMPT_SEEN] = keepPromptSeen
+            prefs[Keys.TUTORIAL_SEEN] = keepTutorialSeen
             prefs[Keys.STREAK_REMINDER_ENABLED] = keepReminderEnabled
             prefs[Keys.STREAK_REMINDER_HOUR] = keepReminderHour
             prefs[Keys.STREAK_REMINDER_MINUTE] = keepReminderMinute

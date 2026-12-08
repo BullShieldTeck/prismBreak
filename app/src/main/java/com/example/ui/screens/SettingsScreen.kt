@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -115,6 +116,7 @@ fun SettingsScreen(
     onResetProgress: () -> Unit,
     isCheckingUpdate: Boolean = false,
     onCheckUpdate: () -> Unit = {},
+    onOpenTutorial: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -941,6 +943,26 @@ fun SettingsScreen(
                         Text(
                             if (isCheckingUpdate) "Vérification..." else "Vérifier les mises à jour"
                         )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenTutorial,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_tutorial_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, theme.accentSecondary.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = theme.textPrimary)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = null,
+                            tint = theme.accentSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Revoir le tutoriel rapide")
                     }
                 }
             }

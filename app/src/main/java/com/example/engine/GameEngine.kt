@@ -43,6 +43,7 @@ class GameEngine(
     private var score: Int = 0
     private var bestScore: Int = 0
     private var lives: Int = 3
+    private var livesLostRun: Int = 0
     private var combo: Int = 0
     private var maxCombo: Int = 0
     private var comboDecayTimer: Float = 0f
@@ -90,6 +91,7 @@ class GameEngine(
         bestScore = bestScoreForLevel
         score = 0
         lives = 3
+        livesLostRun = 0
         combo = 0
         maxCombo = 0
         bricksBrokenRun = 0
@@ -107,6 +109,7 @@ class GameEngine(
         bestScore = bestEndlessScore
         score = 0
         lives = 3
+        livesLostRun = 0
         combo = 0
         maxCombo = 0
         bricksBrokenRun = 0
@@ -477,6 +480,9 @@ class GameEngine(
 
     private fun applyPowerUp(type: PowerUpType) {
         powerUpsCollectedRun++
+        if (!type.isMalus) {
+            addScore(100)
+        }
         onSoundEvent(GameSoundEvent.PowerUpCollected(type.isMalus))
         if (type.isMalus) onHapticMedium() else onHapticLight()
 
@@ -910,6 +916,7 @@ class GameEngine(
 
     private fun handleAllBallsLost() {
         lives -= 1
+        livesLostRun++
         combo = 0
         onSoundEvent(GameSoundEvent.LifeLost)
         onHapticMedium()
@@ -961,14 +968,8 @@ class GameEngine(
         }
     }
 
-    private fun computeEarnedStars(meta: LevelMetadata, finalScore: Int): Int {
-        val (_, s2, s3) = meta.starThresholds
-        return when {
-            finalScore >= s3 -> 3
-            finalScore >= s2 -> 2
-            else -> 1
-        }
-    }
+    private fun computeEarnedStars(meta: LevelMetadata, finalScore: Int): Int =
+        computeStarsForCampaign(meta, finalScore, livesLostRun)
 
     private fun updateVisualEffects(dt: Float) {
         val pIter = particles.iterator()
@@ -1065,6 +1066,7 @@ class GameEngine(
             score = score,
             bestScore = bestScore,
             lives = lives,
+            livesLost = livesLostRun,
             combo = combo,
             maxCombo = maxCombo,
             bricksRemaining = bricks.count { it.isRequiredToClear },
@@ -1094,5 +1096,16 @@ class GameEngine(
             shakeIntensity = shakeIntensity,
             shieldPulse = shieldPulse
         )
+    }
+
+    companion object {
+        fun computeStarsForCampaign(meta: LevelMetadata, finalScore: Int, livesLost: Int): Int {
+            val (_, s2, s3) = meta.starThresholds
+            return when {
+                livesLost == 0 || finalScore >= s3 -> 3
+                livesLost <= 1 || finalScore >= s2 -> 2
+                else -> 1
+            }
+        }
     }
 }

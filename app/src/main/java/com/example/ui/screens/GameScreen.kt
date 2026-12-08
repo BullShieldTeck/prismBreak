@@ -682,6 +682,21 @@ fun GameScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = theme.textSecondary
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (snapshot.earnedStars >= 3) {
+                                if (snapshot.livesLost == 0) {
+                                    "Sans faute ! 3★ obtenues"
+                                } else {
+                                    "Objectif de score 3★ atteint !"
+                                }
+                            } else {
+                                "Pour 3★ : terminez sans perdre de vie ou atteignez ${snapshot.levelMeta?.starThresholds?.third ?: 0} pts"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (snapshot.earnedStars >= 3) theme.positiveAccent else theme.highlightGold,
+                            textAlign = TextAlign.Center
+                        )
                         Spacer(modifier = Modifier.height(18.dp))
                         if (!isFinale) {
                             Button(

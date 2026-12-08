@@ -176,6 +176,7 @@ data class GameRenderSnapshot(
     val score: Int = 0,
     val bestScore: Int = 0,
     val lives: Int = 3,
+    val livesLost: Int = 0,
     val combo: Int = 0,
     val maxCombo: Int = 0,
     val bricksRemaining: Int = 0,

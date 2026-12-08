@@ -1517,7 +1517,7 @@ object LevelCatalog {
             val breakableCount = raw.rows.sumOf { row ->
                 row.count { it != '.' && it != 'X' }
             }.coerceAtLeast(1)
-            val basePts = breakableCount * 130
+            val basePts = breakableCount * 100
             LevelMetadata(
                 number = levelNum,
                 chapter = chapterIdx + 1,
@@ -1526,9 +1526,9 @@ object LevelCatalog {
                 isBoss = raw.isBoss,
                 baseSpeed = raw.speed,
                 starThresholds = Triple(
-                    (basePts * 0.5f).toInt(),
-                    (basePts * 1.15f).toInt(),
-                    (basePts * 1.85f).toInt()
+                    (basePts * 0.40f).toInt(),
+                    (basePts * 0.95f).toInt(),
+                    (basePts * 1.35f).toInt()
                 )
             )
         }

@@ -107,6 +107,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _showStreakDialog = MutableStateFlow(false)
     val showStreakDialog: StateFlow<Boolean> = _showStreakDialog.asStateFlow()
+    private val _showQuickTutorial = MutableStateFlow(false)
+    val showQuickTutorial: StateFlow<Boolean> = _showQuickTutorial.asStateFlow()
+    private var tutorialTriggeredAtStartup = false
     private var startupDialogsHandledThisSession = false
 
     private val _unlockCelebration = MutableStateFlow<UnlockCelebration?>(null)
@@ -306,13 +309,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 viewModelScope.launch {
                     initialDailyActivityJob.join()
                     val p = repository.progressFlow.first()
-                    if (!p.reminderPromptSeen) {
-                        _showReminderOnboardingDialog.value = true
-                    } else if (repository.consumeDailyStreakPopupIfDue()) {
-                        _showStreakDialog.value = true
-                        soundEngine.playStreakFanfare(p.currentStreakDays)
+                    if (!p.tutorialSeen) {
+                        tutorialTriggeredAtStartup = true
+                        _showQuickTutorial.value = true
+                    } else {
+                        continueStartupDialogsAfterTutorial(p)
                     }
                 }
+            }
+        }
+    }
+
+    private suspend fun continueStartupDialogsAfterTutorial(p: PlayerProgress) {
+        if (!p.reminderPromptSeen) {
+            _showReminderOnboardingDialog.value = true
+        } else if (repository.consumeDailyStreakPopupIfDue()) {
+            _showStreakDialog.value = true
+            soundEngine.playStreakFanfare(p.currentStreakDays)
+        }
+    }
+
+    fun openQuickTutorial() {
+        tutorialTriggeredAtStartup = false
+        _showQuickTutorial.value = true
+    }
+
+    fun dismissQuickTutorial() {
+        val wasStartup = tutorialTriggeredAtStartup
+        tutorialTriggeredAtStartup = false
+        _showQuickTutorial.value = false
+        viewModelScope.launch {
+            repository.markTutorialSeen()
+            if (wasStartup) {
+                continueStartupDialogsAfterTutorial(repository.progressFlow.first())
             }
         }
     }

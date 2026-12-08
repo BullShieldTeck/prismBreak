@@ -10,6 +10,8 @@ import com.example.audio.ShufflePlaylistController
 import com.example.audio.SoundEngine
 import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
+import com.example.engine.GameEngine
+import com.example.engine.LevelCatalog
 import com.example.ui.theme.GameThemes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -207,6 +209,32 @@ class ThemeMusicStreakUnitTest {
 
         soundEngine.masterVolume = 0.42f
         assertEquals(0.42f, soundEngine.masterVolume, 0.001f)
+    }
+
+    @Test
+    fun `tutorial flag starts false, persists once marked seen, and survives progress reset`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = GameRepository(context)
+        runBlocking {
+            assertFalse(repo.progressFlow.first().tutorialSeen)
+            repo.markTutorialSeen()
+            assertTrue(repo.progressFlow.first().tutorialSeen)
+            repo.resetAllProgress()
+            assertTrue(repo.progressFlow.first().tutorialSeen)
+        }
+    }
+
+    @Test
+    fun `prismbreak awards 3 stars on flawless run and uses reachable score thresholds`() {
+        val meta = LevelCatalog.getLevel(1).meta
+        val (s1, s2, s3) = meta.starThresholds
+        assertTrue("Level 1 3-star threshold ($s3) should be reachable <= 7000", s3 in 1000..7000)
+
+        assertEquals(3, GameEngine.computeStarsForCampaign(meta, finalScore = s1 + 100, livesLost = 0))
+        assertEquals(3, GameEngine.computeStarsForCampaign(meta, finalScore = s3, livesLost = 2))
+        assertEquals(2, GameEngine.computeStarsForCampaign(meta, finalScore = s1, livesLost = 1))
+        assertEquals(2, GameEngine.computeStarsForCampaign(meta, finalScore = s2, livesLost = 2))
+        assertEquals(1, GameEngine.computeStarsForCampaign(meta, finalScore = s2 - 1, livesLost = 2))
     }
 
     @Test
